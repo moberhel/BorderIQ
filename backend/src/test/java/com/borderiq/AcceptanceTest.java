@@ -70,9 +70,9 @@ public class AcceptanceTest {
             "lead-002,Another,another@example.com,USA,Ford GT,,2026-01-01,permitted");
         ImportResult result = svc.importCsv(csv);
 
-        assertEquals(2, result.summary.get("total_rows"));
-        assertEquals(1, result.summary.get("accepted"));
-        assertEquals(1, result.summary.get("rejected"));
+        assertEquals(Integer.valueOf(2), result.summary.get("total_rows"));
+        assertEquals(Integer.valueOf(1), result.summary.get("accepted"));
+        assertEquals(Integer.valueOf(1), result.summary.get("rejected"));
         assertEquals(1, result.leads.size());
         assertEquals("lead-001,Person,person@example.com,USA,Ford GT,\"Likes, \"\"blue\"\"\",2025-13-40,permitted",
             result.rejected.get(0).raw);
