@@ -64,6 +64,23 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void rejectedRowsRetainCsvEscapingAndSummaryCounts() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-001,Person,person@example.com,USA,Ford GT,\"Likes, \"\"blue\"\"\",2025-13-40,permitted",
+            "lead-002,Another,another@example.com,USA,Ford GT,,2026-01-01,permitted");
+        ImportResult result = svc.importCsv(csv);
+
+        assertEquals(Integer.valueOf(2), result.summary.get("total_rows"));
+        assertEquals(Integer.valueOf(1), result.summary.get("accepted"));
+        assertEquals(Integer.valueOf(1), result.summary.get("rejected"));
+        assertEquals(1, result.leads.size());
+        assertEquals("lead-001,Person,person@example.com,USA,Ford GT,\"Likes, \"\"blue\"\"\",2025-13-40,permitted",
+            result.rejected.get(0).raw);
+        assertEquals(2, result.rejected.get(0).row);
+        assertTrue(result.rejected.get(0).error.contains("not a real date"));
+    }
+
+    @Test
     public void charactersAfterClosedQuotedFieldAreRejected() {
         ApiException error = assertThrows(ApiException.class,
             () -> svc.importCsv(String.join("\n", String.join(",", LegacyImporter.COLUMNS),

@@ -191,8 +191,17 @@ public final class LegacyImporter {
 
     private static void reject(ImportResult res, int row, String leadId, String error, List<String> cells) {
         RejectedRow rr = new RejectedRow();
-        rr.row = row; rr.leadId = leadId; rr.error = error; rr.raw = String.join(",", cells);
+        rr.row = row; rr.leadId = leadId; rr.error = error; rr.raw = csvRow(cells);
         res.rejected.add(rr);
+    }
+
+    private static String csvRow(List<String> cells) {
+        return cells.stream().map(value -> {
+            if (value.indexOf(',') >= 0 || value.indexOf('"') >= 0 || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+                return "\"" + value.replace("\"", "\"\"") + "\"";
+            }
+            return value;
+        }).collect(java.util.stream.Collectors.joining(","));
     }
 
     private static String cell(List<String> cells, Map<String, Integer> col, String name) {
