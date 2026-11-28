@@ -1,19 +1,13 @@
 // Vehicle imagery. If a photo exists at img/vehicles/<make>-<model>.jpg it is shown;
-// otherwise a studio-style silhouette is rendered so every card still looks finished.
+// otherwise a neutral studio render stands in until a photo is added.
 // To use real photography, drop files named like: porsche-911-turbo-s.jpg, lamborghini-urus.jpg
 
 const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const SUVS = ["urus", "cullinan", "g-63", "g63", "cayenne", "bentayga", "range-rover", "escalade", "purosangue", "dbx"];
-const PALETTES = {
-  porsche: ["#2a3a5e", "#0e1830"], lamborghini: ["#3a3a1e", "#12131c"], ferrari: ["#4a1f2a", "#120d18"],
-  mclaren: ["#4a3320", "#120e16"], "rolls-royce": ["#2a2f45", "#0b1020"], bentley: ["#1f3a33", "#0b1520"],
-  "mercedes-amg": ["#2b3140", "#0c111d"],
-};
-
 function bodyKind(v) { return SUVS.some((s) => slug(v.model).includes(s)) ? "suv" : "coupe"; }
 
+// A studio shot after hours: graphite backdrop, one overhead spotlight, the car in shadow.
 function silhouette(v) {
-  const [c1, c2] = PALETTES[slug(v.make)] || ["#243a66", "#0b1428"];
   const id = "g" + slug(v.make + v.model);
   const suv = bodyKind(v) === "suv";
   const body = suv
@@ -24,19 +18,19 @@ function silhouette(v) {
     : "M126 82 Q148 62 188 60 Q226 60 246 78 Z";
   return `<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <radialGradient id="${id}-bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
-      <linearGradient id="${id}-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4d78"/><stop offset=".55" stop-color="#16213e"/><stop offset="1" stop-color="#0a1020"/></linearGradient>
-      <radialGradient id="${id}-fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#cdb07a" stop-opacity=".35"/><stop offset="1" stop-color="#cdb07a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-bg" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#2a2a2d"/><stop offset=".6" stop-color="#161617"/><stop offset="1" stop-color="#0f0f10"/></radialGradient>
+      <linearGradient id="${id}-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4f"/><stop offset=".5" stop-color="#232326"/><stop offset="1" stop-color="#121214"/></linearGradient>
+      <radialGradient id="${id}-fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ededed" stop-opacity=".10"/><stop offset="1" stop-color="#ededed" stop-opacity="0"/></radialGradient>
     </defs>
     <rect width="340" height="200" fill="url(#${id}-bg)"/>
     <ellipse cx="170" cy="150" rx="150" ry="20" fill="url(#${id}-fl)"/>
-    <ellipse cx="170" cy="146" rx="132" ry="8" fill="#000" opacity=".45"/>
+    <ellipse cx="170" cy="146" rx="132" ry="8" fill="#000" opacity=".55"/>
     <g transform="translate(0,10)">
-      <path d="${body}" fill="url(#${id}-car)" stroke="#5f77ad" stroke-opacity=".55" stroke-width="1"/>
-      <path d="${glass}" fill="#0a1226" stroke="#7b92c6" stroke-opacity=".35"/>
-      <path d="M30 100 H312" stroke="#cdb07a" stroke-opacity=".5" stroke-width=".8"/>
-      <circle cx="90" cy="122" r="21" fill="#060a14" stroke="#2c3b61" stroke-width="2"/><circle cx="90" cy="122" r="10" fill="#1a2644" stroke="#8d9bb5" stroke-opacity=".5"/>
-      <circle cx="254" cy="122" r="21" fill="#060a14" stroke="#2c3b61" stroke-width="2"/><circle cx="254" cy="122" r="10" fill="#1a2644" stroke="#8d9bb5" stroke-opacity=".5"/>
+      <path d="${body}" fill="url(#${id}-car)" stroke="#8a8a90" stroke-opacity=".35" stroke-width="1"/>
+      <path d="${glass}" fill="#101012" stroke="#a1a1a6" stroke-opacity=".25"/>
+      <path d="M30 100 H312" stroke="#ededed" stroke-opacity=".12" stroke-width=".8"/>
+      <circle cx="90" cy="122" r="21" fill="#0b0b0c" stroke="#2e2e31" stroke-width="2"/><circle cx="90" cy="122" r="10" fill="#1d1d20" stroke="#85858b" stroke-opacity=".4"/>
+      <circle cx="254" cy="122" r="21" fill="#0b0b0c" stroke="#2e2e31" stroke-width="2"/><circle cx="254" cy="122" r="10" fill="#1d1d20" stroke="#85858b" stroke-opacity=".4"/>
     </g>
   </svg>`;
 }

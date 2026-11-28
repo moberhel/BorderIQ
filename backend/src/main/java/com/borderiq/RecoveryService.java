@@ -86,8 +86,10 @@ public class RecoveryService {
             lead.analysisWarning = a.warning;
             lead.missingFields = LegacyImporter.missingFields(lead);
             store.saveLead(lead);
-            store.log("Analyzed " + label(lead) + " (" + a.source + "): blocker=" + (a.blockerType == null ? "unknown" : a.blockerType)
-                + ", budget=" + (a.budgetAmount == null ? "unknown" : MatchRules.money(a.budgetAmount, a.budgetCurrency)) + ".");
+            String blocker = a.blockerType == null ? "no blocker found"
+                : switch (a.blockerType) { case "price" -> "price too high"; case "unavailable" -> "car not in stock"; default -> "other reason"; };
+            store.log("Analyzed " + label(lead) + ("ai".equals(a.source) ? " with AI" : " with rule-based fallback") + ": " + blocker
+                + ", budget " + (a.budgetAmount == null ? "unknown" : MatchRules.money(a.budgetAmount, a.budgetCurrency)));
 
             AnalyzeResult out = new AnalyzeResult();
             out.lead = lead;
@@ -186,7 +188,7 @@ public class RecoveryService {
         }
         out.event = e;
         long ready = out.changed.stream().filter(o -> "review_ready".equals(o.status)).count();
-        out.message = ready > 0 ? ready + " recovered opportunity(ies) ready for review." : "Re-checked leads; no new recoveries.";
+        out.message = ready > 0 ? ready + (ready == 1 ? " recovered opportunity ready for review" : " recovered opportunities ready for review") : "Re-checked leads, no new recoveries";
         e.vehicle = null;
         return out;
     }
