@@ -93,7 +93,7 @@ public class AcceptanceTest {
 
         ImportResult result = svc.importCsv(csv);
         assertEquals(1, result.leads.size());
-        assertEquals(2, result.summary.get("duplicates_merged"));
+        assertEquals(Integer.valueOf(2), result.summary.get("duplicates_merged"));
         assertEquals("lead-a", result.leads.get(0).id);
         assertTrue(result.leads.get(0).mergedFrom.contains("lead-b"));
         assertTrue(result.leads.get(0).sourceNote.contains("third note"));
