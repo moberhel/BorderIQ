@@ -94,7 +94,7 @@ public final class LegacyImporter {
             }
             String permission = parsePermission(cell(cells, col, "contact_permission"));
             if (permission == null) {
-                reject(result, rowNumber, leadId, "contact_permission must be yes, no or blank.", cells);
+                reject(result, rowNumber, leadId, "contact_permission must be permitted, prohibited or blank.", cells);
                 continue;
             }
 
@@ -163,9 +163,9 @@ public final class LegacyImporter {
         if (keep.inquiryDate == null || (dup.inquiryDate != null && dup.inquiryDate.compareTo(keep.inquiryDate) < 0)) {
             if (dup.inquiryDate != null) keep.inquiryDate = dup.inquiryDate;
         }
-        // Permission: an explicit "no" always wins; "yes" beats "unknown".
-        if ("no".equals(dup.contactPermission)) keep.contactPermission = "no";
-        else if ("yes".equals(dup.contactPermission) && "unknown".equals(keep.contactPermission)) keep.contactPermission = "yes";
+        // Permission: an explicit prohibition always wins; permission beats unknown.
+        if ("prohibited".equals(dup.contactPermission)) keep.contactPermission = "prohibited";
+        else if ("permitted".equals(dup.contactPermission) && "unknown".equals(keep.contactPermission)) keep.contactPermission = "permitted";
     }
 
     static List<String> missingFields(Lead l) {
@@ -199,12 +199,12 @@ public final class LegacyImporter {
         return null;
     }
 
-    /** yes / no / unknown, or null when the value is garbage. Blank = unknown. */
+    /** permitted / prohibited / unknown, or null when the value is garbage. Blank = unknown. */
     static String parsePermission(String s) {
         if (s == null) return "unknown";
         return switch (s.trim().toLowerCase(Locale.ROOT)) {
-            case "yes", "y", "true", "1", "opt-in", "opted in", "permitted" -> "yes";
-            case "no", "n", "false", "0", "opt-out", "opted out", "prohibited" -> "no";
+            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in" -> "permitted";
+            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out" -> "prohibited";
             case "unknown", "?" -> "unknown";
             default -> null;
         };

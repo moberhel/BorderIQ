@@ -240,7 +240,7 @@ public class RecoveryService {
             t.opportunityId = o.id;
             t.status = "open";
             t.createdAt = now();
-            t.action = "yes".equals(lead.contactPermission)
+            t.action = "permitted".equals(lead.contactPermission)
                 ? "Review evidence and approve the follow-up to " + label(lead) + " about the " + v.make + " " + v.model + "."
                 : "Review evidence and confirm contact permission with " + label(lead) + " before any outreach.";
             store.saveTask(t);
@@ -263,7 +263,7 @@ public class RecoveryService {
         t.status = "approved";
         t.approvedAt = now();
         // Spec: never contact without consent, and never send real messages.
-        t.outreach = "yes".equals(lead.contactPermission) ? "simulated_queued" : "not_queued_no_consent";
+        t.outreach = "permitted".equals(lead.contactPermission) ? "simulated_queued" : "not_queued_no_consent";
         store.saveTask(t);
         o.status = "approved"; o.updatedAt = now();
         store.saveOpportunity(o);

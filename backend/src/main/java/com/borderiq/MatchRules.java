@@ -95,7 +95,7 @@ public final class MatchRules {
 
         // Consent and staleness never block review, but always stay visible.
         if ("unknown".equals(lead.contactPermission)) r.remaining.add("Contact permission unknown: confirm before any outreach.");
-        if ("no".equals(lead.contactPermission)) r.remaining.add("Customer said no to contact. Do not reach out.");
+        if ("prohibited".equals(lead.contactPermission)) r.remaining.add("Customer prohibited contact. Do not reach out.");
         r.remaining.add("Inquiry from " + (lead.inquiryDate == null ? "an unknown date" : lead.inquiryDate)
             + "; old interest is not proof of current interest.");
         return r;
