@@ -1,0 +1,9 @@
+id,make,model,price_cad,available,updated_at
+veh-001,Porsche,911 Turbo S,349000,true,2025-01-08T17:00:00Z
+veh-002,Lamborghini,Urus,330000,true,2025-01-15T17:00:00Z
+veh-003,Ferrari,Roma,315000,true,2025-02-02T17:00:00Z
+veh-004,McLaren,765LT,489000,true,2025-02-20T17:00:00Z
+veh-005,Rolls-Royce,Cullinan,520000,true,2025-03-01T17:00:00Z
+veh-006,Bentley,Continental GT,295000,true,2025-03-05T17:00:00Z
+veh-007,Mercedes-AMG,G 63,245000,true,2025-03-10T17:00:00Z
+veh-008,Ferrari,296 GTB,420000,false,2025-03-12T17:00:00Z

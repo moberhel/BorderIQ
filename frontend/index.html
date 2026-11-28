@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BorderIQ · Give dead deals a second life</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Cpath d=%22M5 0 10 5 5 10 0 5z%22 fill=%22%236fcba6%22/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◆</span>
+      <div>
+        <div class="brand-name">BorderIQ</div>
+        <div class="brand-sub">for August Luxury Motorcars · VaultDrive plugin concept</div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Screens">
+      <a href="#overview" data-tab="overview">Overview</a>
+      <a href="#import" data-tab="import">Legacy import</a>
+      <a href="#opportunities" data-tab="opportunities">Recovered opportunities</a>
+      <a href="#demo" data-tab="demo">Demo events</a>
+    </nav>
+    <div class="top-right">
+      <span class="badge synthetic">Synthetic demo data</span>
+      <span class="badge" id="ai-badge">AI: …</span>
+    </div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main>
+    <!-- 1. OVERVIEW -->
+    <section id="screen-overview" class="screen">
+      <div class="screen-head">
+        <div>
+          <h1>Overview</h1>
+          <p class="muted">Restored CRM records, recovered opportunities and what changed.</p>
+        </div>
+        <button class="btn ghost" id="reset-btn">Reset demo</button>
+      </div>
+      <div class="kpis" id="kpis"><div class="skeleton">Loading…</div></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Recent activity</h2>
+          <ul class="activity" id="activity"></ul>
+        </div>
+        <div class="card">
+          <h2>Ready for review</h2>
+          <div id="overview-ready"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. IMPORT -->
+    <section id="screen-import" class="screen" hidden>
+      <div class="screen-head">
+        <div>
+          <h1>Legacy import</h1>
+          <p class="muted">Upload an old CRM export. We validate, merge duplicates and keep every original note.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="upload-row">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".csv,text/csv" hidden>
+            <strong>Choose a CSV</strong> or drop it here
+            <span class="muted small">Columns: lead_id, name, email, country, vehicle_interest, notes, inquiry_date, contact_permission</span>
+          </label>
+          <button class="btn ghost" id="sample-btn">Use sample legacy file</button>
+        </div>
+        <div id="preview"></div>
+        <div class="actions">
+          <button class="btn primary" id="import-btn" disabled>Import</button>
+          <button class="btn" id="analyze-btn" disabled>Analyze notes</button>
+          <span class="muted small" id="import-status"></span>
+        </div>
+        <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div></div>
+      </div>
+      <div id="import-result"></div>
+    </section>
+
+    <!-- 3. OPPORTUNITIES -->
+    <section id="screen-opportunities" class="screen" hidden>
+      <div class="screen-head">
+        <div>
+          <h1>Recovered opportunities</h1>
+          <p class="muted">Old leads matched to current inventory. Review-ready means the old blocker is resolved; nothing is ever sent automatically.</p>
+        </div>
+        <select id="status-filter" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="review_ready">Review ready</option>
+          <option value="dormant">Dormant</option>
+          <option value="approved">Approved</option>
+          <option value="dismissed">Dismissed</option>
+        </select>
+      </div>
+      <div class="split">
+        <div class="card table-card"><div id="opp-table"></div></div>
+        <aside class="card detail" id="opp-detail"><p class="muted">Select an opportunity to see the evidence.</p></aside>
+      </div>
+    </section>
+
+    <!-- 4. DEMO EVENTS -->
+    <section id="screen-demo" class="screen" hidden>
+      <div class="screen-head">
+        <div>
+          <h1>Demo event controls</h1>
+          <p class="muted">Simulate what happens in the dealership. BorderIQ re-checks every analyzed lead on its own; nobody edits a lead's status by hand.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <form class="card" id="arrival-form">
+          <h2>Vehicle arrives</h2>
+          <label>Model <select id="arrival-model"></select></label>
+          <label>Asking price (CAD) <input id="arrival-price" type="number" min="0" step="1000" value="300000"></label>
+          <label>Event ID <input id="arrival-id" value="evt-demo-gt3rs-arrival"></label>
+          <p class="muted small">Same ID twice = replay. It must not create duplicates.</p>
+          <button class="btn primary" type="submit">Add to inventory</button>
+        </form>
+        <form class="card" id="price-form">
+          <h2>Price changes</h2>
+          <label>Vehicle <select id="price-vehicle"></select></label>
+          <label>New price (CAD) <input id="price-new" type="number" min="0" step="1000" value="305000"></label>
+          <label>Event ID <input id="price-id" value="evt-demo-urus-drop"></label>
+          <button class="btn primary" type="submit">Change price</button>
+        </form>
+        <form class="card" id="fx-form">
+          <h2>FX rate <span class="badge warn">simulated</span></h2>
+          <label>CAD per USD <output id="fx-out">1.37</output>
+            <input id="fx-rate" type="range" min="1.20" max="1.55" step="0.01" value="1.37">
+          </label>
+          <p class="muted small">Reference only: CAD price ÷ CAD per USD. Not a landed or import cost.</p>
+          <button class="btn primary" type="submit">Apply rate</button>
+        </form>
+      </div>
+      <div class="card" id="event-result" hidden></div>
+      <div class="card">
+        <h2>Current inventory</h2>
+        <div id="inventory"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

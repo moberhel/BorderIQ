@@ -1,0 +1,13 @@
+lead_id,name,email,country,vehicle_interest,notes,inquiry_date,contact_permission
+1001,Michael Reyes,michael.reyes@example.com,US,Porsche 911 GT3RS,"Seattle. I want a Porsche 911 GT3 RS. My vehicle budget is USD $235,000, but you do not have one available.",2025-03-14,yes
+1002,michael reyes,MICHAEL.REYES@example.com,US,porsche gt3 rs,"Called back, still looking for a GT3 RS. Wants Shark Blue if possible.",2025-04-02,
+1003,Sarah Chen,sarah.chen@example.com,US,Lamborghini Urus,"Portland. Loved the Urus but CAD 330k converts to about USD 241k, too expensive for me. Budget is USD $225,000.",2025-06-09,yes
+1004,Daniel Okafor,d.okafor@example.com,US,Ferrari 296GTB,"Interested in a 296 GTB. Wants to wait until spring before deciding.",2025-07-21,
+1005,Lena Park,lena.park@example.com,US,Aston Martin DB12,"Asked for a DB12 test drive.",2025-13-40,yes
+1006,Tom Briggs,tom.b@example.com,US,McLaren Artura,Liked the Artura, wants orange,2025-08-02,yes
+1007,,anon@example.com,US,Bentley Bentayga,"Name was never captured in the old CRM. Asked about Bentayga lead times.",2025-08-10,yes
+,Ghost Row,ghost@example.com,US,Rolls Royce Ghost,"Row is missing its lead_id.",2025-08-11,no
+1008,Priya Shah,priya.shah@example.com,US,McLaren 720S,"Wanted a 720S but you only had a 765LT. Budget around USD 280k.",2025-05-30,yes
+1009,Emma Laurent,emma.laurent@example.fr,FR,Rolls Royce Cullinan,"Budget €300.000, the Cullinan was sold before I could reserve.",2025-02-17,yes
+1010,James Whitfield,,US,Bentley Conti GT,"Asked about Continental GT pricing.",2025-09-03,no
+1011,James Whitfield,,US,,"Walk-in, asked for a brochure.",2025-09-20,

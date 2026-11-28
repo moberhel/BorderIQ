@@ -1,0 +1,84 @@
+-- BorderIQ schema. Applied automatically at startup (safe to run many times).
+-- Timestamps are ISO-8601 text to keep JSON <-> SQL simple for the hackathon.
+
+CREATE TABLE IF NOT EXISTS leads (
+    id                   TEXT PRIMARY KEY,
+    name                 TEXT,
+    email                TEXT,
+    country              TEXT,
+    raw_vehicle_interest TEXT,
+    desired_make         TEXT,
+    desired_model        TEXT,
+    budget_amount        NUMERIC(14, 2),
+    budget_currency      TEXT,
+    blocker_type         TEXT CHECK (blocker_type IN ('price', 'unavailable', 'other')),
+    source_note          TEXT,
+    inquiry_date         DATE,
+    contact_permission   TEXT NOT NULL DEFAULT 'unknown' CHECK (contact_permission IN ('yes', 'no', 'unknown')),
+    merged_from          JSONB NOT NULL DEFAULT '[]',
+    missing_fields       JSONB NOT NULL DEFAULT '[]',
+    evidence             JSONB NOT NULL DEFAULT '{}',
+    analysis_source      TEXT,
+    analysis_warning     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS vehicles (
+    id         TEXT PRIMARY KEY,
+    make       TEXT NOT NULL,
+    model      TEXT NOT NULL,
+    price_cad  NUMERIC(14, 2) NOT NULL,
+    available  BOOLEAN NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS events (
+    id         TEXT PRIMARY KEY,
+    type       TEXT NOT NULL CHECK (type IN ('inventory.added', 'vehicle.price_changed', 'fx.updated')),
+    vehicle_id TEXT,
+    old_value  TEXT,
+    new_value  TEXT,
+    timestamp  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS opportunities (
+    id                 TEXT PRIMARY KEY,
+    lead_id            TEXT NOT NULL REFERENCES leads (id) ON DELETE CASCADE,
+    vehicle_id         TEXT NOT NULL REFERENCES vehicles (id) ON DELETE CASCADE,
+    status             TEXT NOT NULL CHECK (status IN ('dormant', 'review_ready', 'approved', 'dismissed')),
+    match_reason       TEXT,
+    previous_blocker   TEXT,
+    change             TEXT,
+    evidence           JSONB NOT NULL DEFAULT '{}',
+    remaining_blockers JSONB NOT NULL DEFAULT '[]',
+    reference_price    NUMERIC(14, 2),
+    reference_currency TEXT,
+    draft_message      TEXT,
+    trigger_event_id   TEXT,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL
+);
+
+-- Spec rule: one opportunity per lead / vehicle / blocker combination.
+CREATE UNIQUE INDEX IF NOT EXISTS opportunities_one_per_combo
+    ON opportunities (lead_id, vehicle_id, COALESCE(previous_blocker, ''));
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id             TEXT PRIMARY KEY,
+    opportunity_id TEXT NOT NULL UNIQUE REFERENCES opportunities (id) ON DELETE CASCADE,
+    action         TEXT NOT NULL,
+    status         TEXT NOT NULL CHECK (status IN ('open', 'approved', 'dismissed')),
+    outreach       TEXT,
+    created_at     TEXT NOT NULL,
+    approved_at    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS activity (
+    id      BIGSERIAL PRIMARY KEY,
+    at      TEXT NOT NULL,
+    message TEXT NOT NULL
+);
