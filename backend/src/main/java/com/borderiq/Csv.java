@@ -26,6 +26,7 @@ public final class Csv {
                     field.append(c);
                 }
             } else if (c == '"') {
+                if (field.length() != 0) throw new IllegalArgumentException("unexpected quote near line " + line);
                 inQuotes = true;
             } else if (c == ',') {
                 row.add(field.toString()); field.setLength(0);
