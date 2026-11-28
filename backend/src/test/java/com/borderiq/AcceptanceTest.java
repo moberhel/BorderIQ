@@ -17,6 +17,7 @@ import static org.junit.Assert.*;
 /**
  * The acceptance tests from spec page 09, plus the primary demo (Michael, Seattle).
  * Runs with the in-memory store and the offline rule-based reader, so no database or API key is needed.
+ * The test CSV files are in backend/src/test/resources/fixtures/.
  * Run: mvn test
  */
 public class AcceptanceTest {
@@ -61,6 +62,115 @@ public class AcceptanceTest {
         assertTrue(r.rejected.stream().anyMatch(x -> "lead-001".equals(x.leadId) && x.error.contains("not a real date")));
         assertTrue(r.rejected.stream().anyMatch(x -> x.error.contains("quotes")));
         assertTrue(r.rejected.stream().anyMatch(x -> x.error.contains("lead_id is required")));
+    }
+
+    @Test
+    public void malformedCsvQuotesReturnAReadableApiError() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-001,\"Jordan Lee,USA,Porsche GT3RS,,2026-01-01,permitted");
+
+        ApiException error = assertThrows(ApiException.class, () -> svc.importCsv(csv));
+        assertEquals(400, error.status);
+        assertTrue(error.getMessage().contains("Could not read the CSV"));
+        assertTrue(error.getMessage().contains("quote"));
+    }
+
+    @Test
+    public void duplicateEmailMergesCaseInsensitively() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Jordan Lee,Jordan@example.com,Canada,Porsche GT3RS,,2026-01-01,permitted",
+            "lead-b,Jordan Lee,jordan@example.COM,Canada,Porsche GT3RS,,2026-01-02,unknown");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(1, store.listLeads().size());
+        Lead kept = store.getLead("lead-a");
+        assertNotNull(kept);
+        assertTrue(kept.mergedFrom.contains("lead-b"));
+        assertEquals("permitted", kept.contactPermission);
+        assertTrue(r.duplicates.stream().anyMatch(d ->
+            d.confirmed && "lead-b".equals(d.leadId) && "lead-a".equals(d.mergedInto)
+                && "same email".equals(d.reason)));
+        assertEquals(Integer.valueOf(1), r.summary.get("duplicates_merged"));
+    }
+
+    @Test
+    public void duplicateLeadIdMergesIntoTheExistingCustomer() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-001,Jordan Lee,jordan@example.com,Canada,Porsche GT3RS,First note,2026-01-01,unknown",
+            "lead-001,Jordan Lee,second@example.com,USA,Ford GT,Second note,2026-02-01,permitted");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(1, store.listLeads().size());
+        Lead kept = store.getLead("lead-001");
+        assertEquals("jordan@example.com", kept.email);
+        assertEquals("Canada", kept.country);
+        assertEquals("Porsche", kept.desiredMake);
+        assertEquals("permitted", kept.contactPermission);
+        assertTrue(kept.sourceNote.contains("First note"));
+        assertTrue(kept.sourceNote.contains("Second note"));
+        assertTrue(r.duplicates.stream().anyMatch(d ->
+            d.confirmed && "lead-001".equals(d.leadId) && "same lead_id".equals(d.reason)));
+        assertEquals(Integer.valueOf(1), r.summary.get("duplicates_merged"));
+    }
+
+    @Test
+    public void sameNameWithDifferentEmailsAreKeptAsSeparateCustomers() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Jordan Lee,jordan-a@example.com,Canada,Porsche GT3RS,,2026-01-01,unknown",
+            "lead-b,Jordan Lee,jordan-b@example.com,Canada,Porsche GT3RS,,2026-01-01,unknown");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(2, store.listLeads().size());
+        assertNotNull(store.getLead("lead-a"));
+        assertNotNull(store.getLead("lead-b"));
+        assertTrue(r.duplicates.stream().noneMatch(d -> d.confirmed));
+        assertTrue(r.duplicates.stream().anyMatch(d ->
+            "lead-b".equals(d.leadId) && !d.confirmed && d.reason.contains("Same name")));
+    }
+
+    @Test
+    public void impossibleDateIsRejectedWithoutAStoredLead() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-impossible,Date Test,date@example.com,USA,Porsche GT3RS,,2026-02-30,permitted");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(1, r.rejected.size());
+        assertEquals("lead-impossible", r.rejected.get(0).leadId);
+        assertTrue(r.rejected.get(0).error.contains("not a real date"));
+        assertNull(store.getLead("lead-impossible"));
+    }
+
+    @Test
+    public void missingNameAndEmailAreRejectedAsMissingIdentity() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-no-name-email,, ,USA,Porsche GT3RS,,2026-01-01,permitted");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(1, r.rejected.size());
+        assertEquals("lead-no-name-email", r.rejected.get(0).leadId);
+        assertTrue(r.rejected.get(0).error.contains("name or an email"));
+        assertNull(store.getLead("lead-no-name-email"));
+    }
+
+    @Test
+    public void unknownContactPermissionRemainsUnknown() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-blank,Blank Permission,blank@example.com,US,,,2026-01-01,",
+            "lead-explicit,Explicit Unknown,explicit@example.com,US,,,2026-01-01,unknown",
+            "lead-question,Question Permission,question@example.com,US,,,2026-01-01,?");
+
+        ImportResult r = svc.importCsv(csv);
+
+        assertEquals(0, r.rejected.size());
+        assertEquals("unknown", store.getLead("lead-blank").contactPermission);
+        assertEquals("unknown", store.getLead("lead-explicit").contactPermission);
+        assertEquals("unknown", store.getLead("lead-question").contactPermission);
+        assertEquals(Integer.valueOf(3), r.summary.get("customers"));
     }
 
     @Test
