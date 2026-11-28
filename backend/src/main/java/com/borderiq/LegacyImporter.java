@@ -203,9 +203,10 @@ public final class LegacyImporter {
     static String parsePermission(String s) {
         if (s == null) return "unknown";
         return switch (s.trim().toLowerCase(Locale.ROOT)) {
-            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in" -> "permitted";
-            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out" -> "prohibited";
-            case "unknown", "?" -> "unknown";
+            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in", "allowed", "allow", "consent given", "contact_me" -> "permitted";
+            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out", "blocked", "deny", "denied",
+                 "do not contact", "do-not-contact", "consent denied", "no contact" -> "prohibited";
+            case "", "unknown", "n/a", "na", "not known", "unspecified", "?" -> "unknown";
             default -> null;
         };
     }

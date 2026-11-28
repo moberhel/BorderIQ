@@ -23,12 +23,14 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 
 ALTER TABLE leads DROP CONSTRAINT IF EXISTS leads_contact_permission_check;
-UPDATE leads SET contact_permission = CASE contact_permission
-    WHEN 'yes' THEN 'permitted'
-    WHEN 'no' THEN 'prohibited'
-    ELSE contact_permission
+UPDATE leads SET contact_permission = CASE LOWER(TRIM(contact_permission))
+WHEN 'yes' THEN 'permitted'
+WHEN 'no' THEN 'prohibited'
+WHEN 'permitted' THEN 'permitted'
+WHEN 'prohibited' THEN 'prohibited'
+ELSE 'unknown'
 END
-WHERE contact_permission IN ('yes', 'no');
+WHERE LOWER(TRIM(contact_permission)) IN ('yes', 'no');
 ALTER TABLE leads ADD CONSTRAINT leads_contact_permission_check
     CHECK (contact_permission IN ('permitted', 'prohibited', 'unknown'));
 
