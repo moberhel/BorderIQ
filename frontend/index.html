@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BorderIQ · Give dead deals a second life</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Cpath d=%22M5 0 10 5 5 10 0 5z%22 fill=%22%236fcba6%22/%3E%3C/svg%3E">
 </head>
@@ -23,8 +26,12 @@
       <a href="#demo" data-tab="demo">Demo events</a>
     </nav>
     <div class="top-right">
+      <button class="cmdk-trigger" id="cmdk-btn" type="button" aria-label="Open command palette">
+        <svg viewBox="0 0 24 24" width="15" height="15"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
+        Search <kbd>⌘K</kbd>
+      </button>
       <span class="badge synthetic">Synthetic demo data</span>
-      <span class="badge" id="ai-badge">AI: …</span>
+      <span class="badge" id="ai-badge" hidden>AI: …</span>
     </div>
   </header>
 
@@ -88,13 +95,13 @@
           <h1>Recovered opportunities</h1>
           <p class="muted">Old leads matched to current inventory. Review-ready means the old blocker is resolved; nothing is ever sent automatically.</p>
         </div>
-        <select id="status-filter" aria-label="Filter by status">
-          <option value="">All statuses</option>
-          <option value="review_ready">Review ready</option>
-          <option value="dormant">Dormant</option>
-          <option value="approved">Approved</option>
-          <option value="dismissed">Dismissed</option>
-        </select>
+        <div class="seg" id="status-seg" role="tablist" aria-label="Filter by status">
+          <button type="button" role="tab" data-v="" class="active">All</button>
+          <button type="button" role="tab" data-v="review_ready">Review ready</button>
+          <button type="button" role="tab" data-v="dormant">Dormant</button>
+          <button type="button" role="tab" data-v="approved">Approved</button>
+          <button type="button" role="tab" data-v="dismissed">Dismissed</button>
+        </div>
       </div>
       <div class="split">
         <div class="card table-card"><div id="opp-table"></div></div>
@@ -144,6 +151,8 @@
   </main>
 
   <script src="api.js"></script>
+  <script src="motion.js"></script>
+  <script src="vehicles.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
