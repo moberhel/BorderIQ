@@ -178,11 +178,11 @@ public class NoteAnalyzer {
         "(?i)(USD|US\\$|CAD|C\\$|CDN|EUR|€|GBP|£|\\$)?\\s*\\$?\\s*(\\d{1,3}(?:[,.]\\d{3})+|\\d+(?:\\.\\d+)?)\\s*(k|thousand|m|million)?\\b\\s*(USD|CAD|EUR|GBP)?");
     private static final Pattern BUDGET_WORDS = Pattern.compile("(?i)budget|afford|spend|max(imum)?|up to|limit|can do");
     private static final Pattern UNAVAILABLE = Pattern.compile(
-        "(?i)not available|(do|did) not have|(don't|didn't|dont|didnt) have|out of stock|was sold|already sold|sold before|only had|none in stock|no stock|not in stock");
+        "(?i)not available|(do|did) not have|(don't|didn't|dont|didnt) have|out of stock|was sold|already sold|sold before|only had|none available|none in stock|no (suitable )?stock|not in stock");
     private static final Pattern PRICE = Pattern.compile(
         "(?i)too expensive|(over|above|exceeds?) (my|the|our) budget|too high|too much|out of (my )?(price range|budget)|can'?t afford|cannot afford");
     private static final Pattern OTHER = Pattern.compile(
-        "(?i)wait until|not ready|thinking about it|spouse|wife|husband|financing|trade-?in|next year|in the spring|later this year");
+        "(?i)wait until|waiting|not ready|not proceeding|thinking about it|spouse|wife|husband|financing|trade-?in|next year|in the spring|later this year|inspection|inspect|service records|suspension|paintwork|concern|condition|specification|delivery arrangements|specialist confirmation");
 
     static Map<String, Object> rules(String note, String vehicleInterest) {
         Map<String, Object> out = new LinkedHashMap<>();

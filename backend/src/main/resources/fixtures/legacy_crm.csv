@@ -1,13 +1,101 @@
 lead_id,name,email,country,vehicle_interest,notes,inquiry_date,contact_permission
-1001,Michael Reyes,michael.reyes@example.com,US,Porsche 911 GT3RS,"Seattle. I want a Porsche 911 GT3 RS. My vehicle budget is USD $235,000, but you do not have one available.",2025-03-14,yes
-1002,michael reyes,MICHAEL.REYES@example.com,US,porsche gt3 rs,"Called back, still looking for a GT3 RS. Wants Shark Blue if possible.",2025-04-02,
-1003,Sarah Chen,sarah.chen@example.com,US,Lamborghini Urus,"Portland. Loved the Urus but CAD 330k converts to about USD 241k, too expensive for me. Budget is USD $225,000.",2025-06-09,yes
-1004,Daniel Okafor,d.okafor@example.com,US,Ferrari 296GTB,"Interested in a 296 GTB. Wants to wait until spring before deciding.",2025-07-21,
-1005,Lena Park,lena.park@example.com,US,Aston Martin DB12,"Asked for a DB12 test drive.",2025-13-40,yes
-1006,Tom Briggs,tom.b@example.com,US,McLaren Artura,Liked the Artura, wants orange,2025-08-02,yes
-1007,,anon@example.com,US,Bentley Bentayga,"Name was never captured in the old CRM. Asked about Bentayga lead times.",2025-08-10,yes
-,Ghost Row,ghost@example.com,US,Rolls Royce Ghost,"Row is missing its lead_id.",2025-08-11,no
-1008,Priya Shah,priya.shah@example.com,US,McLaren 720S,"Wanted a 720S but you only had a 765LT. Budget around USD 280k.",2025-05-30,yes
-1009,Emma Laurent,emma.laurent@example.fr,FR,Rolls Royce Cullinan,"Budget €300.000, the Cullinan was sold before I could reserve.",2025-02-17,yes
-1010,James Whitfield,,US,Bentley Conti GT,"Asked about Continental GT pricing.",2025-09-03,no
-1011,James Whitfield,,US,,"Walk-in, asked for a brochure.",2025-09-20,
+lead-001,Michael Roberts,buyer001@example.com,USA,Porsche GT3RS,"Seattle buyer: Looking for a 911 GT3 RS. None available when I called. My vehicle-only budget is $250,000 USD. Please let me know when one arrives.",2024-04-25,permitted
+lead-002,James Mercer,buyer002@example.com,Canada,Ferrari F8 Tributo,"Calgary inquiry: Loved the F8, but $419,900 CAD is too much. My vehicle budget is $390,000 CAD. Would reconsider after a price drop.",2026-01-30,permitted
+lead-003,David Chen,buyer003@example.com,USA,Lamborghini Urus,"Dallas: Interested in the Urus, maximum vehicle-only budget $210,000 USD. Exchange rate made the asking price too high at the time.",2024-05-13,permitted
+lead-004,Sarah Bennett,buyer004@example.com,USA,McLaren 720S,"Phoenix: Budget $240,000 USD for the car. Not proceeding until an independent inspection addresses the suspension concern.",2025-07-12,permitted
+lead-005,Alex Morgan,buyer005@example.com,Canada,Porsche 911 GT3 RS,"Vancouver: Wanted a GT3 RS under $360,000 CAD but no stock. Do not contact me again.",2025-09-03,prohibited
+lead-006,Jordan Ellis,buyer006@example.com,USA,Ferrari F8 Tributo,"Portland: Vehicle budget $250,000 USD. Price was too high; also need a specialist delivery review.",2025-12-30,unknown
+lead-007,Taylor Reed,buyer007@example.com,Canada,Ford GT,"Toronto: Wanted a 2006 Ford GT under $550,000 CAD. None available.",2024-07-01,permitted
+lead-008,Casey Martin,buyer008@example.com,USA,Porsche 718 Spyder,Spokane: Interested but not sure about budget or timeline. No reason for stopping recorded.,2024-08-19,unknown
+lead-009,Avery Hayes,,USA,lamborghini urus,"Miami: Really liked the Lamborghini Urus, but my vehicle-only limit is 247,000 USD. Waiting for a better price.",2024-05-27,permitted
+lead-010,Cameron Brooks,buyer010@example.com,Canada,Lamborghini Gallardo Spyder,"Winnipeg: Asked about a 2007 Lamborghini Gallardo Spyder; no suitable stock when we spoke. Vehicle budget 225,000 CAD.",2025-09-12,prohibited
+lead-011,Morgan Foster,buyer011@example.com,Canada,McLaren 720S,"Kelowna: Interested in McLaren 720S. Need an independent inspection and service records before proceeding. Budget 253,000 CAD.",2024-03-12,permitted
+lead-012,Riley Miller,buyer012@example.com,USA,Ferrari F8 Tributo,"Denver: Asked about delivery arrangements. Waiting for specialist confirmation before committing to Ferrari F8 Tributo. Budget 358,000 USD.",2026-04-25,permitted
+lead-013,Drew Nguyen,buyer013@example.com,Canada,Lamborghini Urus,"Toronto: Followed up twice about Lamborghini Urus, no reply. Budget not recorded.",2026-01-10,permitted
+lead-014,Jamie Patel,buyer014@example.com,Canada,Land Rover Defender 110,"Toronto: Vehicle budget 115,000 CAD; would consider Land Rover Defender 110 if price drops. No purchase made.",2025-11-26,permitted
+lead-015,Robin Wilson,buyer015@example.com,USA,Chevrolet Corvette Stingray,"Phoenix: Wanted Chevrolet Corvette Stingray, but preferred specification was not available. Budget 68,000 USD.",2026-02-28,permitted
+lead-016,Quinn Clarke,buyer016@example.com,Canada,porsche 718 spyder,"Kelowna: Concern about prior paintwork on Porsche 718 Spyder; requested inspection. Vehicle budget 147,000 CAD.",2026-07-20,permitted
+lead-017,Parker Reid,buyer017@example.com,Canada,Lamborghini Aventador,"Victoria: Interested in Lamborghini Aventador, but put purchase on hold indefinitely. No budget confirmed.",2025-03-03,permitted
+lead-018,Reese Scott,buyer018@example.com,USA,Lamborghini Aventador,"Phoenix: Asked for financing options on Lamborghini Aventador; decision on hold. Vehicle budget 375,000 USD.",2024-02-03,permitted
+lead-019,Blake Young,buyer019@example.com,Canada,Lamborghini Gallardo Spyder,"Calgary: Really liked the Lamborghini Gallardo Spyder, but my vehicle-only limit is 282,000 CAD. Waiting for a better price.",2026-03-27,permitted
+lead-020,Dylan Hill,buyer020@example.com,Canada,Porsche 718 Spyder,"Toronto: Asked about a 2020 Porsche 718 Spyder; no suitable stock when we spoke. Vehicle budget 161,000 CAD.",2024-06-28,permitted
+lead-021,Sam Grant,buyer021@example.com,USA,McLaren 720S,"Los Angeles: Interested in McLaren 720S. Need an independent inspection and service records before proceeding. Budget 187,000 USD.",2024-07-13,unknown
+lead-022,Charlie Baker,buyer022@example.com,Canada,Ferrari California T,"Kelowna: Asked about delivery arrangements. Waiting for specialist confirmation before committing to Ferrari California T. Budget 195,000 CAD.",2024-03-03,permitted
+lead-023,Alex Price,buyer023@example.com,Canada,lamborghini aventador,"Calgary: Followed up twice about Lamborghini Aventador, no reply. Budget not recorded.",2026-02-18,permitted
+lead-024,Jesse Ross,buyer024@example.com,USA,Lamborghini Aventador,"Portland: Vehicle budget 468,000 USD; would consider Lamborghini Aventador if price drops. No purchase made.",2026-05-30,permitted
+lead-025,Skyler Wong,buyer025@example.com,Canada,Lamborghini Urus,"Toronto: Wanted Lamborghini Urus, but preferred specification was not available. Budget 333,000 CAD.",2026-03-20,permitted
+lead-026,Kendall Cole,buyer026@example.com,Canada,Chevrolet Corvette Stingray,"Vancouver: Concern about prior paintwork on Chevrolet Corvette Stingray; requested inspection. Vehicle budget 115,000 CAD.",2024-09-06,permitted
+lead-027,Logan Bell,buyer027@example.com,USA,Chevrolet Corvette Stingray,"Scottsdale: Interested in Chevrolet Corvette Stingray, but put purchase on hold indefinitely. No budget confirmed.",2024-02-04,permitted
+lead-028,Rowan Turner,,Canada,Porsche 911 GT3 RS,"Edmonton: Asked for financing options on Porsche 911 GT3 RS; decision on hold. Vehicle budget 379,000 CAD.",2024-09-15,permitted
+lead-029,Avery Brooks,buyer029@example.com,Canada,Chevrolet Corvette Stingray,"Winnipeg: Really liked the Chevrolet Corvette Stingray, but my vehicle-only limit is 92,000 CAD. Waiting for a better price.",2025-06-18,unknown
+lead-030,Cameron Foster,buyer030@example.com,USA,porsche 911 carrera cabriolet,"Scottsdale: Asked about a 1989 Porsche 911 Carrera Cabriolet; no suitable stock when we spoke. Vehicle budget 68,000 USD.",2025-01-03,permitted
+lead-031,Morgan Miller,buyer031@example.com,Canada,Ferrari F8 Tributo,"Edmonton: Interested in Ferrari F8 Tributo. Need an independent inspection and service records before proceeding. Budget 386,000 CAD.",2024-04-15,permitted
+lead-032,Riley Nguyen,buyer032@example.com,Canada,McLaren 750S Spider,"Kelowna: Asked about delivery arrangements. Waiting for specialist confirmation before committing to McLaren 750S Spider. Budget 405,000 CAD.",2024-10-30,permitted
+lead-033,Drew Patel,buyer033@example.com,USA,Ford GT,"Portland: Followed up twice about Ford GT, no reply. Budget not recorded.",2026-02-21,permitted
+lead-034,Jamie Wilson,buyer034@example.com,Canada,McLaren 720S,"Winnipeg: Vehicle budget 253,000 CAD; would consider McLaren 720S if price drops. No purchase made.",2024-03-30,permitted
+lead-035,Robin Clarke,buyer035@example.com,Canada,Chevrolet Corvette Stingray,"Toronto: Wanted Chevrolet Corvette Stingray, but preferred specification was not available. Budget 105,000 CAD.",2026-01-24,permitted
+lead-036,Quinn Reid,buyer036@example.com,USA,BMW M4 Competition,"Miami: Concern about prior paintwork on BMW M4 Competition; requested inspection. Vehicle budget 85,000 USD.",2026-05-17,unknown
+lead-037,Parker Scott,buyer037@example.com,Canada,ferrari california t,"Calgary: Interested in Ferrari California T, but put purchase on hold indefinitely. No budget confirmed.",2025-06-27,permitted
+lead-038,Reese Young,buyer038@example.com,Canada,Mercedes-Benz G63 AMG,"Toronto: Asked for financing options on Mercedes-Benz G63 AMG; decision on hold. Vehicle budget 273,000 CAD.",2024-12-07,permitted
+lead-039,Blake Hill,buyer039@example.com,USA,Lamborghini Aventador,"Miami: Really liked the Lamborghini Aventador, but my vehicle-only limit is 338,000 USD. Waiting for a better price.",2026-05-25,permitted
+lead-040,Dylan Grant,buyer040@example.com,Canada,Chevrolet Corvette Stingray,"Victoria: Asked about a 2022 Chevrolet Corvette Stingray; no suitable stock when we spoke. Vehicle budget 92,000 CAD.",2025-02-13,unknown
+lead-041,Sam Baker,buyer041@example.com,Canada,McLaren 720S,"Vancouver: Interested in McLaren 720S. Need an independent inspection and service records before proceeding. Budget 228,000 CAD.",2026-04-27,permitted
+lead-042,Charlie Price,buyer042@example.com,USA,Land Rover Defender 110,"Seattle: Asked about delivery arrangements. Waiting for specialist confirmation before committing to Land Rover Defender 110. Budget 75,000 USD.",2024-06-07,permitted
+lead-043,Alex Ross,buyer043@example.com,Canada,McLaren 750S Spider,"Kelowna: Followed up twice about McLaren 750S Spider, no reply. Budget not recorded.",2024-09-04,permitted
+lead-044,Jesse Wong,buyer044@example.com,Canada,ferrari f8 tributo,"Edmonton: Vehicle budget 349,000 CAD; would consider Ferrari F8 Tributo if price drops. No purchase made.",2026-01-08,permitted
+lead-045,Skyler Cole,buyer045@example.com,USA,Ford GT,"Scottsdale: Wanted Ford GT, but preferred specification was not available. Budget 389,000 USD.",2024-11-30,unknown
+lead-046,Kendall Bell,buyer046@example.com,Canada,Lamborghini Gallardo Spyder,"Vancouver: Concern about prior paintwork on Lamborghini Gallardo Spyder; requested inspection. Vehicle budget 257,000 CAD.",2026-03-18,unknown
+lead-047,Logan Turner,,Canada,BMW M4 Competition,"Victoria: Interested in BMW M4 Competition, but put purchase on hold indefinitely. No budget confirmed.",2026-06-08,permitted
+lead-048,Rowan Hayes,buyer048@example.com,USA,McLaren 720S,"Denver: Asked for financing options on McLaren 720S; decision on hold. Vehicle budget 169,000 USD.",2024-04-28,prohibited
+lead-049,Avery Foster,buyer049@example.com,Canada,Ferrari F8 Tributo,"Kelowna: Really liked the Ferrari F8 Tributo, but my vehicle-only limit is 441,000 CAD. Waiting for a better price.",2024-07-25,permitted
+lead-050,Cameron Miller,buyer050@example.com,Canada,McLaren 750S Spider,"Toronto: Asked about a 2024 McLaren 750S Spider; no suitable stock when we spoke. Vehicle budget 405,000 CAD.",2025-04-07,permitted
+lead-051,Morgan Nguyen,buyer051@example.com,USA,lamborghini gallardo spyder,"Dallas: Interested in Lamborghini Gallardo Spyder. Need an independent inspection and service records before proceeding. Budget 209,000 USD.",2025-01-02,permitted
+lead-052,Riley Patel,buyer052@example.com,Canada,Lamborghini Gallardo Spyder,"Vancouver: Asked about delivery arrangements. Waiting for specialist confirmation before committing to Lamborghini Gallardo Spyder. Budget 257,000 CAD.",2024-10-07,permitted
+lead-053,Drew Wilson,buyer053@example.com,Canada,Ford GT,"Toronto: Followed up twice about Ford GT, no reply. Budget not recorded.",2024-11-18,permitted
+lead-054,Jamie Clarke,buyer054@example.com,USA,Land Rover Defender 110,"Los Angeles: Vehicle budget 85,000 USD; would consider Land Rover Defender 110 if price drops. No purchase made.",2025-06-11,permitted
+lead-055,Robin Reid,buyer055@example.com,Canada,Lamborghini Urus,"Calgary: Wanted Lamborghini Urus, but preferred specification was not available. Budget 333,000 CAD.",2024-12-01,permitted
+lead-056,Quinn Scott,buyer056@example.com,Canada,Ford GT,"Victoria: Concern about prior paintwork on Ford GT; requested inspection. Vehicle budget 460,000 CAD.",2025-02-03,permitted
+lead-057,Parker Young,buyer057@example.com,USA,Ford GT,"Denver: Interested in Ford GT, but put purchase on hold indefinitely. No budget confirmed.",2024-06-13,prohibited
+lead-058,Reese Hill,buyer058@example.com,Canada,mercedes-benz g63 amg,"Kelowna: Asked for financing options on Mercedes-Benz G63 AMG; decision on hold. Vehicle budget 299,000 CAD.",2024-01-06,unknown
+lead-059,Blake Grant,buyer059@example.com,Canada,Porsche 911 GT3 RS,"Toronto: Really liked the Porsche 911 GT3 RS, but my vehicle-only limit is 346,000 CAD. Waiting for a better price.",2024-11-14,permitted
+lead-060,Dylan Baker,buyer060@example.com,USA,Ford GT,"Los Angeles: Asked about a 2006 Ford GT; no suitable stock when we spoke. Vehicle budget 389,000 USD.",2024-10-06,prohibited
+lead-061,Sam Price,buyer061@example.com,Canada,Ferrari F8 Tributo,"Kelowna: Interested in Ferrari F8 Tributo. Need an independent inspection and service records before proceeding. Budget 483,000 CAD.",2024-03-05,permitted
+lead-062,Charlie Ross,buyer062@example.com,Canada,Chevrolet Corvette Stingray,"Calgary: Asked about delivery arrangements. Waiting for specialist confirmation before committing to Chevrolet Corvette Stingray. Budget 105,000 CAD.",2026-02-23,permitted
+lead-063,Alex Wong,buyer063@example.com,USA,Porsche 911 Carrera Cabriolet,"Scottsdale: Followed up twice about Porsche 911 Carrera Cabriolet, no reply. Budget not recorded.",2024-07-03,unknown
+lead-064,Jesse Cole,buyer064@example.com,Canada,Chevrolet Corvette Stingray,"Toronto: Vehicle budget 105,000 CAD; would consider Chevrolet Corvette Stingray if price drops. No purchase made.",2025-06-03,permitted
+lead-065,Skyler Bell,buyer065@example.com,Canada,ford gt,"Edmonton: Wanted Ford GT, but preferred specification was not available. Budget 575,000 CAD.",2026-03-26,prohibited
+lead-066,Kendall Turner,,USA,Porsche 911 Carrera Cabriolet,"Phoenix: Concern about prior paintwork on Porsche 911 Carrera Cabriolet; requested inspection. Vehicle budget 86,000 USD.",2025-02-21,permitted
+lead-067,Logan Hayes,buyer067@example.com,Canada,Chevrolet Corvette Stingray,"Vancouver: Interested in Chevrolet Corvette Stingray, but put purchase on hold indefinitely. No budget confirmed.",2024-06-19,permitted
+lead-068,Rowan Brooks,buyer068@example.com,Canada,Porsche 718 Spyder,"Toronto: Asked for financing options on Porsche 718 Spyder; decision on hold. Vehicle budget 147,000 CAD.",2026-01-23,permitted
+lead-069,Avery Miller,buyer069@example.com,USA,Porsche 911 GT3 RS,"Phoenix: Really liked the Porsche 911 GT3 RS, but my vehicle-only limit is 257,000 USD. Waiting for a better price.",2024-08-28,permitted
+lead-070,Cameron Nguyen,buyer070@example.com,Canada,Lamborghini Aventador,"Winnipeg: Asked about a 2017 Lamborghini Aventador; no suitable stock when we spoke. Vehicle budget 632,000 CAD.",2026-03-02,prohibited
+lead-071,Morgan Patel,buyer071@example.com,Canada,BMW M4 Competition,"Calgary: Interested in BMW M4 Competition. Need an independent inspection and service records before proceeding. Budget 115,000 CAD.",2025-07-30,unknown
+lead-072,Riley Wilson,buyer072@example.com,USA,mclaren 750s spider,"Portland: Asked about delivery arrangements. Waiting for specialist confirmation before committing to McLaren 750S Spider. Budget 300,000 USD.",2026-03-18,prohibited
+lead-073,Drew Clarke,buyer073@example.com,Canada,Porsche 718 Spyder,"Edmonton: Followed up twice about Porsche 718 Spyder, no reply. Budget not recorded.",2024-09-15,unknown
+lead-074,Jamie Reid,buyer074@example.com,Canada,Lamborghini Gallardo Spyder,"Edmonton: Vehicle budget 203,000 CAD; would consider Lamborghini Gallardo Spyder if price drops. No purchase made.",2026-04-27,permitted
+lead-075,Robin Scott,buyer075@example.com,USA,Land Rover Defender 110,"Seattle: Wanted Land Rover Defender 110, but preferred specification was not available. Budget 75,000 USD.",2024-11-07,unknown
+lead-076,Quinn Young,buyer076@example.com,Canada,Chevrolet Corvette Stingray,"Winnipeg: Concern about prior paintwork on Chevrolet Corvette Stingray; requested inspection. Vehicle budget 92,000 CAD.",2024-01-29,permitted
+lead-077,Parker Hill,buyer077@example.com,Canada,Lamborghini Urus,"Vancouver: Interested in Lamborghini Urus, but put purchase on hold indefinitely. No budget confirmed.",2026-03-08,permitted
+lead-078,Reese Grant,buyer078@example.com,USA,Lamborghini Gallardo Spyder,"Portland: Asked for financing options on Lamborghini Gallardo Spyder; decision on hold. Vehicle budget 191,000 USD.",2026-08-06,prohibited
+lead-079,Blake Baker,buyer079@example.com,Canada,porsche 911 carrera cabriolet,"Winnipeg: Really liked the Porsche 911 Carrera Cabriolet, but my vehicle-only limit is 101,000 CAD. Waiting for a better price.",2024-07-11,unknown
+lead-080,Dylan Price,buyer080@example.com,Canada,McLaren 750S Spider,"Winnipeg: Asked about a 2024 McLaren 750S Spider; no suitable stock when we spoke. Vehicle budget 365,000 CAD.",2024-01-09,permitted
+lead-081,Sam Ross,buyer081@example.com,USA,Ford GT,"Los Angeles: Interested in Ford GT. Need an independent inspection and service records before proceeding. Budget 307,000 USD.",2025-12-14,permitted
+lead-082,Charlie Wong,buyer082@example.com,Canada,BMW M4 Competition,"Winnipeg: Asked about delivery arrangements. Waiting for specialist confirmation before committing to BMW M4 Competition. Budget 105,000 CAD.",2025-11-02,permitted
+lead-083,Alex Cole,buyer083@example.com,Canada,Land Rover Defender 110,"Calgary: Followed up twice about Land Rover Defender 110, no reply. Budget not recorded.",2026-05-22,unknown
+lead-084,Jesse Bell,buyer084@example.com,USA,Porsche 911 Carrera Cabriolet,"Dallas: Vehicle budget 94,000 USD; would consider Porsche 911 Carrera Cabriolet if price drops. No purchase made.",2026-07-09,permitted
+lead-085,Skyler Turner,,Canada,Ferrari F8 Tributo,"Calgary: Wanted Ferrari F8 Tributo, but preferred specification was not available. Budget 441,000 CAD.",2025-10-10,permitted
+lead-086,Kendall Hayes,buyer086@example.com,Canada,ferrari f8 tributo,"Victoria: Concern about prior paintwork on Ferrari F8 Tributo; requested inspection. Vehicle budget 349,000 CAD.",2024-05-27,unknown
+lead-087,Logan Brooks,buyer087@example.com,USA,Ford GT,"Dallas: Interested in Ford GT, but put purchase on hold indefinitely. No budget confirmed.",2024-01-02,prohibited
+lead-088,Rowan Foster,buyer088@example.com,Canada,Chevrolet Corvette Stingray,"Vancouver: Asked for financing options on Chevrolet Corvette Stingray; decision on hold. Vehicle budget 105,000 CAD.",2025-07-28,permitted
+lead-089,Avery Nguyen,buyer089@example.com,Canada,Mercedes-Benz G63 AMG,"Calgary: Really liked the Mercedes-Benz G63 AMG, but my vehicle-only limit is 239,000 CAD. Waiting for a better price.",2024-11-02,permitted
+lead-090,Cameron Patel,buyer090@example.com,USA,Ferrari California T,"Phoenix: Asked about a 2016 Ferrari California T; no suitable stock when we spoke. Vehicle budget 132,000 USD.",2025-09-28,permitted
+lead-091,M. Roberts,buyer001@example.com,USA,porsche gt3rs,"Seattle buyer: Looking for a 911 GT3 RS. None available when I called. My vehicle-only budget is $250,000 USD. Please let me know when one arrives.",2024-04-25,permitted
+lead-092,J. Mercer,buyer002@example.com,Canada,ferrari f8 tributo,"Calgary inquiry: Loved the F8, but $419,900 CAD is too much. My vehicle budget is $390,000 CAD. Would reconsider after a price drop.",2026-01-30,permitted
+lead-093,D. Chen,buyer003@example.com,USA,lamborghini urus,"Dallas: Interested in the Urus, maximum vehicle-only budget $210,000 USD. Exchange rate made the asking price too high at the time.",2024-05-13,permitted
+lead-094,S. Bennett,buyer004@example.com,USA,mclaren 720s,"Phoenix: Budget $240,000 USD for the car. Not proceeding until an independent inspection addresses the suspension concern.",2025-07-12,permitted
+lead-095,A. Morgan,buyer005@example.com,Canada,porsche 911 gt3 rs,"Vancouver: Wanted a GT3 RS under $360,000 CAD but no stock. Do not contact me again.",2025-09-03,prohibited
+lead-096,J. Ellis,buyer006@example.com,USA,ferrari f8 tributo,"Portland: Vehicle budget $250,000 USD. Price was too high; also need a specialist delivery review.",2025-12-30,unknown
+lead-097,T. Reed,buyer007@example.com,Canada,ford gt,"Toronto: Wanted a 2006 Ford GT under $550,000 CAD. None available.",2024-07-01,permitted
+lead-098,C. Martin,buyer008@example.com,USA,porsche 718 spyder,Spokane: Interested but not sure about budget or timeline. No reason for stopping recorded.,2024-08-19,unknown
+lead-099,A. Hayes,,USA,lamborghini urus,"Miami: Really liked the Lamborghini Urus, but my vehicle-only limit is 247,000 USD. Waiting for a better price.",2024-05-27,permitted
+lead-100,C. Brooks,buyer010@example.com,Canada,lamborghini gallardo spyder,"Winnipeg: Asked about a 2007 Lamborghini Gallardo Spyder; no suitable stock when we spoke. Vehicle budget 225,000 CAD.",2025-09-12,prohibited

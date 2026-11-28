@@ -153,15 +153,17 @@ public class PostgresStore implements Store {
 
     public void saveVehicle(Vehicle v) {
         Map<String, Object> c = new LinkedHashMap<>();
-        c.put("id", v.id); c.put("make", v.make); c.put("model", v.model);
-        c.put("price_cad", v.priceCad); c.put("available", v.available); c.put("updated_at", v.updatedAt);
+        c.put("id", v.id); c.put("make", v.make); c.put("model", v.model); c.put("year", v.year);
+        c.put("price_cad", v.priceCad); c.put("available", v.available); c.put("status", v.status); c.put("updated_at", v.updatedAt);
         upsert("vehicles", c);
     }
 
     private static Vehicle vehicle(ResultSet rs) throws SQLException {
         Vehicle v = new Vehicle();
         v.id = rs.getString("id"); v.make = rs.getString("make"); v.model = rs.getString("model");
+        int year = rs.getInt("year"); v.year = rs.wasNull() ? null : year;
         v.priceCad = rs.getBigDecimal("price_cad").doubleValue(); v.available = rs.getBoolean("available");
+        v.status = rs.getString("status");
         v.updatedAt = rs.getString("updated_at");
         return v;
     }

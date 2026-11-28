@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -24,7 +25,7 @@ import java.util.UUID;
  * One lock (synchronized) keeps it simple: a demo never has heavy concurrency.
  */
 public class RecoveryService {
-    public static final double DEFAULT_CAD_PER_USD = 1.37;
+    public static final double DEFAULT_CAD_PER_USD = 1.35;
 
     private final Store store;
     private final NoteAnalyzer analyzer;
@@ -121,22 +122,31 @@ public class RecoveryService {
 
         switch (e.type == null ? "" : e.type) {
             case "inventory.added" -> {
-                Vehicle v = e.vehicle;
-                if (v == null) throw new ApiException(400, "inventory.added needs a \"vehicle\" object with make, model, price_cad.");
-                VehicleCatalog.Canonical c = VehicleCatalog.canonical(v.make, v.model);
-                if (c == null) throw new ApiException(400, "Unknown vehicle \"" + v.make + " " + v.model + "\". Add it to VehicleCatalog.");
-                if (v.priceCad <= 0) throw new ApiException(400, "price_cad must be a positive number.");
-                v.make = c.make(); v.model = c.model();
-                v.id = e.vehicleId != null ? e.vehicleId : (v.id != null ? v.id : "veh-" + UUID.randomUUID().toString().substring(0, 8));
-                if (store.getVehicle(v.id) != null) throw new ApiException(409, "Vehicle " + v.id + " already exists.");
-                v.available = true;
+                String vehicleId = e.vehicleId != null ? e.vehicleId : e.vehicle == null ? null : e.vehicle.id;
+                Vehicle v = vehicleId == null ? null : store.getVehicle(vehicleId);
+                if (v != null) {
+                    if (!"reserved".equals(v.status)) throw new ApiException(409, "Vehicle " + v.id + " is not reserved.");
+                    v.available = true;
+                    v.status = "available";
+                } else {
+                    v = e.vehicle;
+                    if (v == null) throw new ApiException(400, "inventory.added needs a new vehicle or the ID of a reserved vehicle.");
+                    VehicleCatalog.Canonical c = VehicleCatalog.canonical(v.make, v.model);
+                    if (c == null) throw new ApiException(400, "Unknown vehicle \"" + v.make + " " + v.model + "\". Add it to VehicleCatalog.");
+                    if (v.priceCad <= 0) throw new ApiException(400, "price_cad must be a positive number.");
+                    v.make = c.make(); v.model = c.model();
+                    v.id = vehicleId != null ? vehicleId : (v.id != null ? v.id : "veh-" + UUID.randomUUID().toString().substring(0, 8));
+                    if (store.getVehicle(v.id) != null) throw new ApiException(409, "Vehicle " + v.id + " already exists.");
+                    v.available = true;
+                    v.status = "available";
+                }
                 v.updatedAt = e.timestamp;
                 e.vehicleId = v.id;
-                e.newValue = c.display() + " @ CAD " + MatchRules.money(v.priceCad, null);
+                e.newValue = v.make + " " + v.model + " @ CAD " + MatchRules.money(v.priceCad, null);
                 store.saveEvent(e); // before evaluating, so the arrival counts as "newly in stock"
                 store.saveVehicle(v);
                 affected.add(v);
-                store.log("Inventory added: " + c.display() + " at CAD " + MatchRules.money(v.priceCad, null) + ".");
+                store.log("Inventory added: " + v.make + " " + v.model + " at CAD " + MatchRules.money(v.priceCad, null) + ".");
             }
             case "vehicle.price_changed" -> {
                 Vehicle v = store.getVehicle(e.vehicleId);
@@ -325,18 +335,31 @@ public class RecoveryService {
     public synchronized List<Vehicle> inventory() { return store.listVehicles(); }
     public synchronized List<Event> events() { return store.listEvents(); }
 
-    /** Back to baseline: no leads, seed inventory, fixed FX 1.37. */
+    /** Back to baseline: no leads, seed inventory, fixed FX 1.35. */
     public synchronized void reset() {
         store.clearAll();
         String csv = resource("/fixtures/inventory.csv");
         List<List<String>> rows = Csv.parse(csv);
+        Map<String, Integer> columns = new LinkedHashMap<>();
+        for (int i = 0; i < rows.get(0).size(); i++) columns.put(rows.get(0).get(i).trim().toLowerCase(Locale.ROOT), i);
+        List<String> required = List.of("vehicle_id", "make", "model", "year", "price_cad", "status", "updated_at");
+        List<String> missing = required.stream().filter(name -> !columns.containsKey(name)).toList();
+        if (!missing.isEmpty()) throw new IllegalStateException("Inventory fixture is missing column(s): " + String.join(", ", missing));
         for (int i = 1; i < rows.size(); i++) {
             List<String> r = rows.get(i);
-            if (r.size() < 5) continue;
+            if (r.stream().allMatch(String::isBlank)) continue;
             Vehicle v = new Vehicle();
-            v.id = r.get(0).trim(); v.make = r.get(1).trim(); v.model = r.get(2).trim();
-            v.priceCad = Double.parseDouble(r.get(3).trim()); v.available = Boolean.parseBoolean(r.get(4).trim());
-            v.updatedAt = r.size() > 5 ? r.get(5).trim() : now();
+            v.id = csvField(r, columns, "vehicle_id");
+            v.make = csvField(r, columns, "make");
+            v.model = csvField(r, columns, "model");
+            v.year = Integer.valueOf(csvField(r, columns, "year"));
+            v.priceCad = Double.parseDouble(csvField(r, columns, "price_cad"));
+            v.status = csvField(r, columns, "status").toLowerCase(Locale.ROOT);
+            if (!List.of("available", "reserved", "sold").contains(v.status)) {
+                throw new IllegalStateException("Unknown inventory status for " + v.id + ": " + v.status);
+            }
+            v.available = "available".equals(v.status);
+            v.updatedAt = csvField(r, columns, "updated_at");
             if (VehicleCatalog.canonical(v.make, v.model) == null) throw new IllegalStateException("Seed vehicle not in catalog: " + v.make + " " + v.model);
             store.saveVehicle(v);
         }
@@ -350,6 +373,10 @@ public class RecoveryService {
             if (in == null) throw new IllegalStateException("Missing resource " + path);
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    private static String csvField(List<String> row, Map<String, Integer> columns, String name) {
+        return row.get(columns.get(name)).trim();
     }
 
     // ------------------------------------------------------------------ helpers

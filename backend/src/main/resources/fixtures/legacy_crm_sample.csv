@@ -1,0 +1,11 @@
+lead_id,name,email,country,vehicle_interest,notes,inquiry_date,contact_permission
+lead-001,Michael Roberts,buyer001@example.com,USA,Porsche GT3RS,"Seattle buyer: Looking for a 911 GT3 RS. None available when I called. My vehicle-only budget is $250,000 USD. Please let me know when one arrives.",2024-04-25,permitted
+lead-002,James Mercer,buyer002@example.com,Canada,Ferrari F8 Tributo,"Calgary inquiry: Loved the F8, but $419,900 CAD is too much. My vehicle budget is $390,000 CAD. Would reconsider after a price drop.",2026-01-30,permitted
+lead-003,David Chen,buyer003@example.com,USA,Lamborghini Urus,"Dallas: Interested in the Urus, maximum vehicle-only budget $210,000 USD. Exchange rate made the asking price too high at the time.",2024-05-13,permitted
+lead-004,Sarah Bennett,buyer004@example.com,USA,McLaren 720S,"Phoenix: Budget $240,000 USD for the car. Not proceeding until an independent inspection addresses the suspension concern.",2025-07-12,permitted
+lead-005,Alex Morgan,buyer005@example.com,Canada,Porsche 911 GT3 RS,"Vancouver: Wanted a GT3 RS under $360,000 CAD but no stock. Do not contact me again.",2025-09-03,prohibited
+lead-006,Jordan Ellis,buyer006@example.com,USA,Ferrari F8 Tributo,"Portland: Vehicle budget $250,000 USD. Price was too high; also need a specialist delivery review.",2025-12-30,unknown
+lead-007,Taylor Reed,buyer007@example.com,Canada,Ford GT,"Toronto: Wanted a 2006 Ford GT under $550,000 CAD. None available.",2024-07-01,permitted
+lead-008,Casey Martin,buyer008@example.com,USA,Porsche 718 Spyder,Spokane: Interested but not sure about budget or timeline. No reason for stopping recorded.,2024-08-19,unknown
+lead-009,Avery Hayes,,USA,lamborghini urus,"Miami: Really liked the Lamborghini Urus, but my vehicle-only limit is 247,000 USD. Waiting for a better price.",2024-05-27,permitted
+lead-010,Cameron Brooks,buyer010@example.com,Canada,Lamborghini Gallardo Spyder,"Winnipeg: Asked about a 2007 Lamborghini Gallardo Spyder; no suitable stock when we spoke. Vehicle budget 225,000 CAD.",2025-09-12,prohibited

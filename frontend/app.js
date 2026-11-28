@@ -114,7 +114,8 @@ drop.addEventListener("drop", (e) => {
   e.preventDefault(); drop.classList.remove("over");
   const f = e.dataTransfer.files[0]; if (f) f.text().then((t) => setCsv(t, f.name));
 });
-$("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm.csv (synthetic)")));
+$("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm_sample.csv (synthetic)")));
+$("#full-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.fullCsv(), "legacy_crm.csv (synthetic)")));
 
 $("#import-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
   const r = await api.importCsv(csvText);
@@ -263,11 +264,19 @@ async function loadDemo() {
     const prev = $("#price-vehicle").value;
     $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}</option>`).join("");
     $("#price-vehicle").value = prev || "veh-002";
+    const reservedBefore = $("#arrival-reserved").value;
+    $("#arrival-reserved").innerHTML = `<option value="">Add a new vehicle</option>` + inv.filter((v) => v.status === "reserved").map((v) =>
+      `<option value="${esc(v.id)}">${esc(v.id)} · ${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</option>`).join("");
+    $("#arrival-reserved").value = reservedBefore;
     $("#fx-rate").value = dash.fx_cad_per_usd; $("#fx-out").textContent = dash.fx_cad_per_usd;
     $("#inventory").innerHTML = `<table class="table"><thead><tr><th>ID</th><th>Vehicle</th><th>Price (CAD)</th><th>≈ USD ref.</th><th>Status</th><th>Updated</th></tr></thead><tbody>
-      ${inv.map((v) => `<tr><td class="mono small">${esc(v.id)}</td><td>${esc(v.make)} ${esc(v.model)}</td><td>${money(v.price_cad)}</td>
-      <td class="muted">${money(v.price_cad / dash.fx_cad_per_usd, "USD")}</td><td>${v.available ? `<span class="pill review_ready">available</span>` : `<span class="pill dismissed">sold</span>`}</td>
-      <td class="muted small">${esc(v.updated_at.slice(0, 10))}</td></tr>`).join("")}</tbody></table>`;
+      ${inv.map((v) => {
+        const status = v.status || (v.available ? "available" : "sold");
+        const pillClass = status === "available" ? "review_ready" : status === "reserved" ? "dormant" : "dismissed";
+        return `<tr><td class="mono small">${esc(v.id)}</td><td>${v.year ? `${esc(v.year)} ` : ""}${esc(v.make)} ${esc(v.model)}</td><td>${money(v.price_cad)}</td>
+        <td class="muted">${money(v.price_cad / dash.fx_cad_per_usd, "USD")}</td><td><span class="pill ${pillClass}">${esc(status)}</span></td>
+        <td class="muted small">${esc(v.updated_at.slice(0, 10))}</td></tr>`;
+      }).join("")}</tbody></table>`;
   } catch (e) { $("#inventory").innerHTML = errorBox(e); }
 }
 
@@ -291,7 +300,8 @@ $("#arrival-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const [make, model] = $("#arrival-model").value.split("|");
   const id = $("#arrival-id").value.trim();
-  fire(e.submitter, { id, type: "inventory.added", vehicle_id: id ? `veh-${id}` : null,
+  const reservedId = $("#arrival-reserved").value;
+  fire(e.submitter, { id, type: "inventory.added", vehicle_id: reservedId || (id ? `veh-${id}` : null),
     vehicle: { make, model, price_cad: Number($("#arrival-price").value) } });
 });
 $("#price-form").addEventListener("submit", (e) => {
@@ -302,7 +312,8 @@ $("#fx-rate").addEventListener("input", (e) => ($("#fx-out").textContent = e.tar
 $("#fx-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const rate = $("#fx-rate").value;
-  fire(e.submitter, { id: `evt-fx-${rate}-${Date.now()}`, type: "fx.updated", new_value: rate });
+  const id = $("#fx-id").value.trim() || `evt-fx-${rate}-${Date.now()}`;
+  fire(e.submitter, { id, type: "fx.updated", new_value: rate });
 });
 
 // ---------------------------------------------------------------- start

@@ -67,6 +67,7 @@ public class App {
         routes.put("GET /api/catalog", (ex, b) -> VehicleCatalog.all());
         routes.put("POST /api/reset", (ex, b) -> { svc.reset(); return Map.of("ok", true); });
         routes.put("GET /api/fixtures/legacy-crm.csv", (ex, b) -> new Raw("text/csv", RecoveryService.resource("/fixtures/legacy_crm.csv")));
+        routes.put("GET /api/fixtures/legacy-crm-sample.csv", (ex, b) -> new Raw("text/csv", RecoveryService.resource("/fixtures/legacy_crm_sample.csv")));
 
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.setExecutor(Executors.newFixedThreadPool(8));

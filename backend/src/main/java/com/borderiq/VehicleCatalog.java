@@ -33,22 +33,29 @@ public final class VehicleCatalog {
             {"911 GT3 RS", "GT3 RS", "GT3RS"},
             {"911 GT3", "GT3"},
             {"911 Turbo S", "Turbo S"},
+            {"911 Carrera Cabriolet"},
+            {"718 Spyder"},
             {"Taycan Turbo S"},
             {"Cayenne Turbo GT"},
         });
         MODELS.put("Lamborghini", new String[][]{
             {"Urus", "Urus S", "Urus Performante"},
             {"Huracan EVO", "Huracan", "Huracán", "Huracán EVO"},
+            {"Gallardo Spyder"},
+            {"Aventador"},
             {"Revuelto"},
         });
         MODELS.put("Ferrari", new String[][]{
             {"296 GTB", "296"},
             {"Roma"},
+            {"F8 Tributo"},
+            {"California T"},
             {"Purosangue"},
         });
         MODELS.put("McLaren", new String[][]{
             {"720S"},
             {"765LT"},
+            {"750S Spider"},
             {"Artura"},
         });
         MODELS.put("Rolls-Royce", new String[][]{
@@ -66,6 +73,10 @@ public final class VehicleCatalog {
             {"DB12"},
             {"Vantage"},
         });
+        MODELS.put("Ford", new String[][]{{"GT"}});
+        MODELS.put("Land Rover", new String[][]{{"Defender 110"}});
+        MODELS.put("Chevrolet", new String[][]{{"Corvette Stingray"}});
+        MODELS.put("BMW", new String[][]{{"M4 Competition"}});
 
         MAKE_ALIASES.put("porshe", "Porsche");
         MAKE_ALIASES.put("porche", "Porsche");
