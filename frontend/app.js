@@ -18,7 +18,18 @@ async function busy(btn, fn) {
   catch (e) { toast(e.message, "error"); }
 }
 
-const errorBox = (e) => `<div class="error-box">${esc(e.message)}</div>`;
+const errorBox = (e) => `<div class="error-box" role="alert">${esc(e.message)}</div>`;
+
+// Skeletons mirror the real layout of each region while its first load is in flight.
+const sk = (w, cls = "") => `<span class="sk ${cls}" style="width:${w}"></span>`;
+const SKELETON = {
+  oppTable: () => `<table class="table" aria-hidden="true"><thead><tr><th>Buyer</th><th>Vehicle</th><th>Previous obstacle</th><th>Current change</th><th>Price</th><th>Status</th></tr></thead><tbody>
+    ${Array.from({ length: 6 }, () => `<tr><td>${sk("96px")}${sk("48px", "sk-sm")}</td><td><div class="veh-cell"><span class="sk sk-thumb"></span><div>${sk("56px", "sk-sm")}${sk("80px")}</div></div></td>
+      <td>${sk("104px")}</td><td>${sk("140px", "sk-sm")}${sk("112px", "sk-sm")}</td><td>${sk("96px")}</td><td>${sk("80px")}</td></tr>`).join("")}</tbody></table>`,
+  inventory: () => `<div class="inv-grid" aria-hidden="true">${Array.from({ length: 4 }, () => `<article class="vcard"><div class="vimg vimg-card sk-block"></div>
+    <div class="vcard-body">${sk("88px", "sk-sm")}${sk("120px")}<div class="vcard-meta">${sk("112px")}${sk("64px", "sk-sm")}</div></div></article>`).join("")}</div>`,
+};
+function busyRegion(el, on) { el.setAttribute("aria-busy", on ? "true" : "false"); }
 
 // ---------------------------------------------------------------- router
 const screens = ["overview", "import", "opportunities", "demo"];
@@ -27,7 +38,7 @@ let currentTab = null;
 async function route() {
   const tab = screens.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
   const link = document.querySelector(`.tabs a[data-tab="${tab}"]`);
-  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a === link));
+  document.querySelectorAll(".tabs a").forEach((a) => { a.classList.toggle("active", a === link); a === link ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   navInd.moveTo(link);
   if (tab !== currentTab) {
     const prev = currentTab && $(`#screen-${currentTab}`);
@@ -58,7 +69,7 @@ async function loadOverview() {
       ["CAD per USD", d.fx_cad_per_usd, d.fx_label, (n) => n.toFixed(2)],
     ];
     const box = $("#kpis");
-    const fresh = !box.querySelector(".kpi");
+    const fresh = !box.querySelector(".kpi:not(.kpi-sk)");
     if (fresh) box.innerHTML = kpis.map(([k]) => `<div class="kpi"><div class="kpi-label">${k}</div><div class="kpi-value"></div><div class="kpi-sub"></div></div>`).join("");
     kpis.forEach(([, v, sub, fmt], i) => {
       const card = box.children[i];
@@ -66,6 +77,7 @@ async function loadOverview() {
       countTo(card.querySelector(".kpi-value"), Number(v) || 0, fmt);   // numbers spring to their new value
     });
     if (fresh) enterAll(box.children, { stagger: 45 });
+    busyRegion(box, false);
 
     $("#activity").innerHTML = d.recent_activity.length
       ? d.recent_activity.map((a) => `<li><span class="muted small">${ago(a.at)}</span>${esc(a.message)}</li>`).join("")
@@ -73,16 +85,18 @@ async function loadOverview() {
 
     const ready = opps.filter((x) => x.opportunity.status === "review_ready");
     $("#overview-ready").innerHTML = ready.length
-      ? ready.map((x) => `<a class="mini-opp" href="#opportunities" data-open="${esc(x.opportunity.id)}">
+      ? ready.map((x) => `<a class="mini-opp ui-press ui-press--surface ui-press--on-dark ui-focus" href="#opportunities" data-open="${esc(x.opportunity.id)}">
           ${vehicleImg(x.vehicle, "thumb")}
-          <div><strong>${esc(x.lead.name || x.lead.email)}</strong> · ${esc(x.vehicle.make)} ${esc(x.vehicle.model)}
-          <div class="muted small">${esc(x.opportunity.change)}</div></div></a>`).join("")
+          <div class="mini-opp-text"><strong>${esc(x.lead.name || x.lead.email)}</strong>
+          <span>${esc(x.vehicle.make)} ${esc(x.vehicle.model)}</span>
+          <span class="muted small">${esc(x.opportunity.change)}</span></div></a>`).join("")
       : `<p class="muted">No recovered deals yet. Import leads, analyze them, then trigger an event.</p>`;
     enterAll($("#overview-ready").children, { stagger: 40, delay: 120 });
     enterAll($("#activity").children, { stagger: 30, delay: 120, max: 8 });
+    busyRegion($("#activity"), false); busyRegion($("#overview-ready"), false);
     document.querySelectorAll("[data-open]").forEach((a) => a.addEventListener("click", () => (selectedOpp = a.dataset.open)));
   } catch (e) {
-    $("#kpis").innerHTML = errorBox(e); enter($("#kpis"));
+    $("#kpis").innerHTML = errorBox(e); enter($("#kpis")); busyRegion($("#kpis"), false);
   }
 }
 
@@ -90,7 +104,7 @@ $("#reset-btn").addEventListener("click", (ev) => {
   if (!confirm("Reset the demo? This deletes imported leads, opportunities and events.")) return;
   busy(ev.target, async () => {
     await api.reset();
-    csvText = null; $("#preview").innerHTML = ""; $("#import-result").innerHTML = "";
+    csvText = null; $("#preview").innerHTML = ""; $("#import-result").innerHTML = ""; dropState("", "");
     $("#import-btn").disabled = true; $("#analyze-btn").disabled = true; $("#import-status").textContent = "";
     toast("Demo reset to baseline", "ok");
     loadOverview();
@@ -115,6 +129,7 @@ function parseCsvPreview(text) { // light preview only; the server does the real
 
 function setCsv(text, name) {
   csvText = text;
+  dropState("loaded", `${name} loaded. Drop or choose another CSV to replace it.`);
   const rows = parseCsvPreview(text);
   const total = text.split(/\r?\n/).filter(Boolean).length - 1;
   $("#preview").innerHTML = `<p class="muted small">Preview of <strong>${esc(name)}</strong> (${total} data rows, first ${Math.min(7, total)} shown)</p>
@@ -123,16 +138,33 @@ function setCsv(text, name) {
   $("#import-btn").disabled = false;
 }
 
-$("#file").addEventListener("change", (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  f.text().then((t) => setCsv(t, f.name));
-});
+// Drop zone: highlighted while a file is anywhere over the window, stronger over the zone,
+// rejects non-CSV files with a reason, and never lets a stray drop open the file in the tab.
 const drop = $("#drop");
+const isCsv = (f) => /\.csv$/i.test(f.name) || f.type === "text/csv";
+function dropState(state, msg) {
+  drop.dataset.state = state || "";
+  if (msg != null) $("#drop-status").textContent = msg;
+}
+function takeFile(f) {
+  if (!f) return;
+  if (!isCsv(f)) { dropState("reject", `${f.name} is not a CSV. Choose a .csv export from the old CRM.`); return; }
+  f.text().then((t) => setCsv(t, f.name)).catch(() => dropState("reject", `Could not read ${f.name}. Try choosing it again.`));
+}
+$("#file").addEventListener("change", (e) => { takeFile(e.target.files[0]); e.target.value = ""; });
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; dragDepth++; document.body.classList.add("dragging-file"); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging-file"); } });
+addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging-file"); drop.classList.remove("over"); });
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("dragleave", (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove("over"); });
 drop.addEventListener("drop", (e) => {
   e.preventDefault(); drop.classList.remove("over");
-  const f = e.dataTransfer.files[0]; if (f) f.text().then((t) => setCsv(t, f.name));
+  const files = [...e.dataTransfer.files];
+  if (files.length > 1) { dropState("reject", "Drop one CSV at a time."); return; }
+  takeFile(files[0]);
 });
 $("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm_sample.csv (synthetic)")));
 $("#full-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.fullCsv(), "legacy_crm.csv (synthetic)")));
@@ -156,7 +188,7 @@ function renderImport(r) {
     ${r.duplicates.length ? `<div class="card"><h2>Duplicates</h2><table class="table"><thead><tr><th>Row</th><th>lead_id</th><th>Result</th></tr></thead>
       <tbody>${r.duplicates.map((x) => `<tr><td>${x.row}</td><td>${esc(x.lead_id)}</td><td>${x.confirmed
         ? `Merged into <strong>${esc(x.merged_into)}</strong> (${esc(x.reason)})` : `<span class="flag">Check</span> ${esc(x.reason)}`}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <div class="card"><h2>Restored customers <span class="muted small">before → after</span></h2>
+    <div class="card"><h2>Restored customers</h2>
       <div class="table-wrap"><table class="table" id="restored"><thead><tr><th>Customer</th><th>Old CRM said</th><th>Restored vehicle</th>
       <th>Budget</th><th>Blocker</th><th>Consent</th><th>Missing</th></tr></thead><tbody>${r.leads.map(leadRow).join("")}</tbody></table></div></div>`;
 }
@@ -200,16 +232,18 @@ let oppData = [], selectedOpp = null, sortKey = "status", sortDir = 1, statusFil
 const segInd = liquidIndicator($("#status-seg"));
 $("#status-seg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  $("#status-seg").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+  $("#status-seg").querySelectorAll("button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
   segInd.moveTo(b); statusFilter = b.dataset.v; renderOppTable(true);
 });
 const statusOrder = { review_ready: 0, dormant: 1, approved: 2, dismissed: 3 };
 
 async function loadOpportunities() {
   requestAnimationFrame(() => segInd.moveTo($("#status-seg .active"), { jump: true }));
-  if (!oppData.length) $("#opp-table").innerHTML = `<div class="skeleton">Loading…</div>`;
+  const tbl = $("#opp-table");
+  if (!oppData.length) { tbl.innerHTML = SKELETON.oppTable(); busyRegion(tbl, true); }
   try { oppData = await api.opportunities(); renderOppTable(true); renderDetail(); }
-  catch (e) { $("#opp-table").innerHTML = errorBox(e); }
+  catch (e) { tbl.innerHTML = errorBox(e); }
+  finally { busyRegion(tbl, false); }
 }
 
 const sorters = {
@@ -228,10 +262,10 @@ function renderOppTable(animate = false) {
     $("#opp-table").innerHTML = `<div class="empty"><strong>No opportunities yet.</strong><p class="muted">Import and analyze the legacy file, then trigger an event on the Demo events screen.</p></div>`;
     return;
   }
-  const th = (k, label) => `<th class="sortable" data-sort="${k}">${label}${sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`;
+  const th = (k, label) => `<th class="sortable" ${sortKey === k ? `aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" class="th-sort ui-dim ui-focus" data-sort="${k}">${label}<span class="sort-mark" aria-hidden="true">${sortKey === k ? (sortDir > 0 ? "▲" : "▼") : ""}</span></button></th>`;
   $("#opp-table").innerHTML = `<table class="table clickable"><thead><tr>${th("buyer", "Buyer")}${th("vehicle", "Vehicle")}${th("blocker", "Previous obstacle")}
     <th>Current change</th>${th("price", "Price")}${th("status", "Status")}</tr></thead><tbody>
-    ${rows.map((x) => `<tr data-id="${esc(x.opportunity.id)}" class="${x.opportunity.id === selectedOpp ? "selected" : ""}">
+    ${rows.map((x) => `<tr data-id="${esc(x.opportunity.id)}" tabindex="0" class="${x.opportunity.id === selectedOpp ? "selected" : ""}" ${x.opportunity.id === selectedOpp ? `aria-current="true"` : ""} aria-label="${esc(x.lead.name || x.lead.email)}, ${esc(x.vehicle.make)} ${esc(x.vehicle.model)}, ${esc(sentence(x.opportunity.status))}">
       <td><strong>${esc(x.lead.name || x.lead.email)}</strong><div class="muted small">${esc(x.lead.country || "")}</div></td>
       <td><div class="veh-cell">${vehicleImg(x.vehicle, "thumb")}<div><div class="make">${esc(x.vehicle.make)}</div><div class="model">${esc(x.vehicle.model)}</div></div></div></td>
       <td>${x.opportunity.previous_blocker ? esc(blockerLabel[x.opportunity.previous_blocker]) : unknown(null)}</td>
@@ -241,12 +275,18 @@ function renderOppTable(animate = false) {
       <td>${statusPill(x.opportunity.status)}</td></tr>`).join("")}</tbody></table>
     ${rows.length ? "" : `<p class="muted">No opportunities with this status</p>`}`;
   if (animate) enterAll(document.querySelectorAll("#opp-table tbody tr"), { y: 6, blur: 4, stagger: 28 });
-  document.querySelectorAll("#opp-table th.sortable").forEach((h) => h.addEventListener("click", () => {
+  document.querySelectorAll("#opp-table .th-sort").forEach((h) => h.addEventListener("click", () => {
     sortDir = sortKey === h.dataset.sort ? -sortDir : 1; sortKey = h.dataset.sort; renderOppTable();
+    $(`#opp-table .th-sort[data-sort="${sortKey}"]`)?.focus();
   }));
-  document.querySelectorAll("#opp-table tr[data-id]").forEach((r) => r.addEventListener("click", () => {
-    selectedOpp = r.dataset.id; renderOppTable(); renderDetail();
-  }));
+  const pick = (r) => { selectedOpp = r.dataset.id; renderOppTable(); renderDetail(); $(`#opp-table tr[data-id="${CSS.escape(selectedOpp)}"]`)?.focus(); };
+  document.querySelectorAll("#opp-table tr[data-id]").forEach((r) => {
+    r.addEventListener("click", () => pick(r));
+    r.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(r); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (e.key === "ArrowDown" ? r.nextElementSibling : r.previousElementSibling)?.focus(); }
+    });
+  });
 }
 
 let shownDetail;
@@ -259,18 +299,18 @@ async function renderDetail() {
   const { opportunity: o, lead: l, vehicle: v, task: t } = x;
   const html = `
     ${vehicleImg(v, "hero")}
-    <div class="detail-head"><div><h2>${esc(l.name || l.email)}</h2><div class="muted small">${esc(l.id)} · inquiry ${unknown(l.inquiry_date)} · consent ${esc(l.contact_permission)}</div></div>${statusPill(o.status)}</div>
+    <div class="detail-head"><div><h2>${esc(l.name || l.email)}</h2><dl class="meta"><div><dt>Lead</dt><dd>${esc(l.id)}</dd></div><div><dt>Inquiry</dt><dd>${unknown(l.inquiry_date)}</dd></div><div><dt>Consent</dt><dd>${esc(l.contact_permission)}</dd></div></dl></div>${statusPill(o.status)}</div>
     <h3>What changed</h3><p>${esc(o.change)}</p>
     <h3>Why it matches</h3><p>${esc(o.match_reason)}</p>
     <h3>Evidence from the original note</h3>
     ${Object.keys(o.evidence).length ? Object.entries(o.evidence).map(([k, q]) => `<blockquote><span class="ev-k">${esc(k)}</span>“${esc(q)}”</blockquote>`).join("") : `<p class="muted">No quoted evidence</p>`}
     <h3>Still to check</h3><ul class="blockers">${o.remaining_blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
-    <h3>Vehicle</h3><p>${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}${o.reference_currency && o.reference_currency !== "CAD" ? ` (≈ ${money(o.reference_price, o.reference_currency)} reference, not landed cost)` : ""}</p>
-    ${t ? `<h3>Sales task</h3><div class="task"><p>${esc(t.action)}</p><div class="muted small">Task ${esc(t.status)}${t.outreach ? ` · outreach: ${esc(t.outreach.replaceAll("_", " "))}` : ""}</div></div>` : ""}
+    <h3>Vehicle</h3><p>${esc(v.make)} ${esc(v.model)}, ${money(v.price_cad)}${o.reference_currency && o.reference_currency !== "CAD" ? ` (≈ ${money(o.reference_price, o.reference_currency)} reference, not landed cost)` : ""}</p>
+    ${t ? `<h3>Sales task</h3><div class="task"><p>${esc(t.action)}</p><div class="muted small">Task ${esc(t.status)}${t.outreach ? `, outreach ${esc(t.outreach.replaceAll("_", " "))}` : ""}</div></div>` : ""}
     ${o.status === "review_ready" ? `<h3>Draft follow-up <span class="muted small">(simulated, never sent)</span></h3><pre class="draft">${esc(o.draft_message)}</pre>` : ""}
     <div class="actions">
-      ${t && t.status === "open" && o.status === "review_ready" ? `<button class="btn primary" id="approve-btn">Approve task</button>` : ""}
-      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost" id="dismiss-btn">Dismiss</button>` : ""}
+      ${t && t.status === "open" && o.status === "review_ready" ? `<button class="btn primary ui-press ui-focus" id="approve-btn">Approve task</button>` : ""}
+      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost ui-press ui-press--on-dark ui-focus" id="dismiss-btn">Dismiss</button>` : ""}
     </div>`;
   if (changed) await swapContent(el, html); else el.innerHTML = html;   // blur swap between opportunities
   if (shownDetail !== key) return;
@@ -287,6 +327,8 @@ async function renderDetail() {
 // ---------------------------------------------------------------- 4. demo events
 let catalogLoaded = false;
 async function loadDemo() {
+  const invBox = $("#inventory");
+  if (!invBox.querySelector(".vcard")) { invBox.innerHTML = SKELETON.inventory(); busyRegion(invBox, true); }
   try {
     const [inv, dash] = await Promise.all([api.inventory(), api.dashboard()]);
     if (!catalogLoaded) {
@@ -295,27 +337,28 @@ async function loadDemo() {
       catalogLoaded = true;
     }
     const prev = $("#price-vehicle").value;
-    $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}</option>`).join("");
+    $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} (${money(v.price_cad)})</option>`).join("");
     $("#price-vehicle").value = prev || "veh-002";
     const reservedBefore = $("#arrival-reserved").value;
     $("#arrival-reserved").innerHTML = `<option value="">Add a new vehicle</option>` + inv.filter((v) => v.status === "reserved").map((v) =>
-      `<option value="${esc(v.id)}">${esc(v.id)} · ${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</option>`).join("");
+      `<option value="${esc(v.id)}">${esc(v.year)} ${esc(v.make)} ${esc(v.model)} (${esc(v.id)})</option>`).join("");
     $("#arrival-reserved").value = reservedBefore;
     $("#fx-rate").value = dash.fx_cad_per_usd; $("#fx-out").textContent = dash.fx_cad_per_usd;
     $("#fx-rate").dispatchEvent(new Event("sync"));
-    const firstInv = !$("#inventory .vcard");
+    const firstInv = !!invBox.querySelector(".sk-block");
     $("#inventory").innerHTML = `<div class="inv-grid">${inv.map((v) => {
       const status = v.status || (v.available ? "available" : "sold");
       const pillClass = status === "available" ? "review_ready" : status === "reserved" ? "dormant" : "dismissed";
       return `<article class="vcard ${status === "available" ? "" : esc(status)}">
       ${vehicleImg(v, "card")}
-      <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} · ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
+      <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
         <div class="vcard-meta"><div class="vcard-price">${money(v.price_cad)}<small>≈ ${money(v.price_cad / dash.fx_cad_per_usd, "USD")}</small></div>
           <span class="pill ${pillClass}">${esc(status)}</span></div>
         <div class="vcard-foot"><span class="mono">${esc(v.id)}</span><span>Updated ${esc(v.updated_at.slice(0, 10))}</span></div></div></article>`;
     }).join("")}</div>`;
     if (firstInv) enterAll(document.querySelectorAll("#inventory .vcard"), { y: 14, stagger: 40, delay: 80 });
-  } catch (e) { $("#inventory").innerHTML = errorBox(e); }
+  } catch (e) { invBox.innerHTML = errorBox(e); }
+  finally { busyRegion(invBox, false); }
 }
 
 async function fire(btn, event) {
@@ -326,7 +369,7 @@ async function fire(btn, event) {
       box.innerHTML = `<h2>Replay ignored</h2><p>${esc(r.message)} No duplicate opportunities or tasks were created.</p>`;
     } else {
       box.innerHTML = `<h2>Result</h2><p>${esc(r.message)}</p>${r.changed.length ? `<ul class="changed">${r.changed.map((o) =>
-        `<li>${statusPill(o.status)} lead ${esc(o.lead_id)} · ${esc(o.change)} <a href="#opportunities" data-open="${esc(o.id)}">Open →</a></li>`).join("")}</ul>` : ""}`;
+        `<li>${statusPill(o.status)}<span>Lead ${esc(o.lead_id)}: ${esc(o.change)}</span><a class="ui-link ui-focus" href="#opportunities" data-open="${esc(o.id)}">Open opportunity</a></li>`).join("")}</ul>` : ""}`;
       box.querySelectorAll("[data-open]").forEach((a) => a.addEventListener("click", () => (selectedOpp = a.dataset.open)));
     }
     box.getAnimations().forEach((a) => a.cancel()); enter(box, { y: wasHidden ? 10 : 4 });
@@ -381,6 +424,7 @@ const palette = commandPalette(() => [
 $("#cmdk-btn").addEventListener("click", () => palette.show());
 
 // ---------------------------------------------------------------- start
+BetterUI.init(document);   // press, bloom and keyboard-press feedback for .ui-press / .ui-dim
 api.health().then((h) => {
   $("#ai-badge").hidden = !h.ai_enabled;
   $("#ai-badge").textContent = "AI extraction on"; $("#ai-badge").className = "badge ok";

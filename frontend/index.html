@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="interaction-kit.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Cpath d=%22M5 0 10 5 5 10 0 5z%22 fill=%22%23cdb07a%22/%3E%3C/svg%3E">
 </head>
@@ -20,13 +21,13 @@
       </div>
     </div>
     <nav class="tabs" aria-label="Screens">
-      <a href="#overview" data-tab="overview">Overview</a>
-      <a href="#import" data-tab="import">Legacy import</a>
-      <a href="#opportunities" data-tab="opportunities">Recovered opportunities</a>
-      <a href="#demo" data-tab="demo">Demo events</a>
+      <a href="#overview" data-tab="overview" class="ui-dim ui-focus">Overview</a>
+      <a href="#import" data-tab="import" class="ui-dim ui-focus">Legacy import</a>
+      <a href="#opportunities" data-tab="opportunities" class="ui-dim ui-focus">Recovered opportunities</a>
+      <a href="#demo" data-tab="demo" class="ui-dim ui-focus">Demo events</a>
     </nav>
     <div class="top-right">
-      <button class="cmdk-trigger" id="cmdk-btn" type="button" aria-label="Open command palette">
+      <button class="cmdk-trigger ui-press ui-press--on-dark ui-focus" id="cmdk-btn" type="button" aria-label="Open command palette">
         <svg viewBox="0 0 24 24" width="15" height="15"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
         Search <kbd>⌘K</kbd>
       </button>
@@ -43,19 +44,18 @@
       <div class="screen-head">
         <div>
           <h1>Overview</h1>
-          <p class="muted">Restored CRM records, recovered opportunities and what changed</p>
         </div>
-        <button class="btn ghost" id="reset-btn">Reset demo</button>
+        <button class="btn ghost ui-press ui-press--on-dark ui-focus" id="reset-btn">Reset demo</button>
       </div>
-      <div class="kpis" id="kpis"><div class="skeleton">Loading…</div></div>
+      <div class="kpis" id="kpis" aria-busy="true"><div class="kpi kpi-sk" aria-hidden="true"><span class="sk sk-sm" style="width:120px"></span><span class="sk sk-figure" style="width:40px"></span><span class="sk sk-sm" style="width:88px"></span></div><div class="kpi kpi-sk" aria-hidden="true"><span class="sk sk-sm" style="width:104px"></span><span class="sk sk-figure" style="width:28px"></span><span class="sk sk-sm" style="width:88px"></span></div><div class="kpi kpi-sk" aria-hidden="true"><span class="sk sk-sm" style="width:112px"></span><span class="sk sk-figure" style="width:28px"></span><span class="sk sk-sm" style="width:88px"></span></div><div class="kpi kpi-sk" aria-hidden="true"><span class="sk sk-sm" style="width:112px"></span><span class="sk sk-figure" style="width:168px"></span><span class="sk sk-sm" style="width:88px"></span></div><div class="kpi kpi-sk" aria-hidden="true"><span class="sk sk-sm" style="width:88px"></span><span class="sk sk-figure" style="width:56px"></span><span class="sk sk-sm" style="width:88px"></span></div></div>
       <div class="grid-2">
         <div class="card">
           <h2>Recent activity</h2>
-          <ul class="activity" id="activity"></ul>
+          <ul class="activity" id="activity" aria-busy="true"><li aria-hidden="true"><span class="sk sk-sm" style="width:56px"></span><span class="sk" style="width:78%"></span></li><li aria-hidden="true"><span class="sk sk-sm" style="width:56px"></span><span class="sk" style="width:64%"></span></li><li aria-hidden="true"><span class="sk sk-sm" style="width:56px"></span><span class="sk" style="width:72%"></span></li><li aria-hidden="true"><span class="sk sk-sm" style="width:56px"></span><span class="sk" style="width:58%"></span></li></ul>
         </div>
         <div class="card">
           <h2>Ready for review</h2>
-          <div id="overview-ready"></div>
+          <div id="overview-ready" aria-busy="true"><div class="mini-opp" aria-hidden="true"><span class="sk sk-thumb sk-thumb-lg"></span><div class="mini-opp-text"><span class="sk" style="width:128px"></span><span class="sk sk-sm" style="width:152px"></span><span class="sk sk-sm" style="width:200px"></span></div></div><div class="mini-opp" aria-hidden="true"><span class="sk sk-thumb sk-thumb-lg"></span><div class="mini-opp-text"><span class="sk" style="width:128px"></span><span class="sk sk-sm" style="width:152px"></span><span class="sk sk-sm" style="width:200px"></span></div></div></div>
         </div>
       </div>
     </section>
@@ -71,17 +71,21 @@
       <div class="card">
         <div class="upload-row">
           <label class="drop" id="drop">
-            <input type="file" id="file" accept=".csv,text/csv" hidden>
-            <strong>Choose a CSV</strong> or drop it here
-            <span class="muted small">Columns: lead_id, name, email, country, vehicle_interest, notes, inquiry_date, contact_permission</span>
+            <input type="file" id="file" class="visually-hidden" accept=".csv,text/csv" aria-describedby="drop-hint drop-status">
+            <svg class="drop-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="drop-line"><span class="drop-idle">Drop a CSV here or</span><span class="drop-over">Release to load this CSV</span> <span class="drop-pick">Choose file</span></span>
+            <span class="muted small" id="drop-hint">Columns: lead_id, name, email, country, vehicle_interest, notes, inquiry_date, contact_permission</span>
+            <span class="drop-status small" id="drop-status" aria-live="polite"></span>
           </label>
-          <button class="btn ghost" id="sample-btn">Use 10-row sample</button>
-          <button class="btn ghost" id="full-btn">Use full 100-row dataset</button>
+          <div class="upload-alt">
+            <button class="btn ghost ui-press ui-press--on-dark ui-focus" id="sample-btn">Use 10-row sample</button>
+            <button class="btn ghost ui-press ui-press--on-dark ui-focus" id="full-btn">Use full 100-row dataset</button>
+          </div>
         </div>
         <div id="preview"></div>
         <div class="actions">
-          <button class="btn primary" id="import-btn" disabled>Import</button>
-          <button class="btn" id="analyze-btn" disabled>Analyze notes</button>
+          <button class="btn primary ui-press ui-focus" id="import-btn" disabled>Import</button>
+          <button class="btn ui-press ui-press--on-dark ui-focus" id="analyze-btn" disabled>Analyze notes</button>
           <span class="muted small" id="import-status"></span>
         </div>
         <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div></div>
@@ -96,12 +100,12 @@
           <h1>Recovered opportunities</h1>
           <p class="muted">Old leads matched to current inventory. Review-ready means the old blocker is resolved; nothing is ever sent automatically.</p>
         </div>
-        <div class="seg" id="status-seg" role="tablist" aria-label="Filter by status">
-          <button type="button" role="tab" data-v="" class="active">All</button>
-          <button type="button" role="tab" data-v="review_ready">Review ready</button>
-          <button type="button" role="tab" data-v="dormant">Dormant</button>
-          <button type="button" role="tab" data-v="approved">Approved</button>
-          <button type="button" role="tab" data-v="dismissed">Dismissed</button>
+        <div class="seg" id="status-seg" role="group" aria-label="Filter by status">
+          <button type="button" aria-pressed="true" class="active ui-press ui-press--on-dark ui-focus" data-v="">All</button>
+          <button type="button" aria-pressed="false" class="ui-press ui-press--on-dark ui-focus" data-v="review_ready">Review ready</button>
+          <button type="button" aria-pressed="false" class="ui-press ui-press--on-dark ui-focus" data-v="dormant">Dormant</button>
+          <button type="button" aria-pressed="false" class="ui-press ui-press--on-dark ui-focus" data-v="approved">Approved</button>
+          <button type="button" aria-pressed="false" class="ui-press ui-press--on-dark ui-focus" data-v="dismissed">Dismissed</button>
         </div>
       </div>
       <div class="split">
@@ -126,14 +130,14 @@
           <label>Asking price (CAD) <input id="arrival-price" type="number" min="0" step="1000" value="300000"></label>
           <label>Event ID <input id="arrival-id" value="evt-001"></label>
           <p class="muted small">Reusing an event ID replays it without creating duplicates</p>
-          <button class="btn primary" type="submit">Add to inventory</button>
+          <button class="btn primary ui-press ui-focus" type="submit">Add to inventory</button>
         </form>
         <form class="card" id="price-form">
           <h2>Price changes</h2>
           <label>Vehicle <select id="price-vehicle"></select></label>
           <label>New price (CAD) <input id="price-new" type="number" min="0" step="1000" value="389900"></label>
           <label>Event ID <input id="price-id" value="evt-002"></label>
-          <button class="btn primary" type="submit">Change price</button>
+          <button class="btn primary ui-press ui-focus" type="submit">Change price</button>
         </form>
         <form class="card" id="fx-form">
           <h2>FX rate <span class="badge warn">Simulated</span></h2>
@@ -142,7 +146,7 @@
           </label>
           <label>Event ID <input id="fx-id" value="evt-003"></label>
           <p class="muted small">Reference only: CAD price ÷ CAD per USD. Not a landed or import cost.</p>
-          <button class="btn primary" type="submit">Apply rate</button>
+          <button class="btn primary ui-press ui-focus" type="submit">Apply rate</button>
         </form>
       </div>
       <div class="card" id="event-result" hidden></div>
@@ -154,6 +158,7 @@
   </main>
 
   <script src="api.js"></script>
+  <script src="interaction-kit.js"></script>
   <script src="motion.js"></script>
   <script src="vehicles.js"></script>
   <script src="app.js"></script>
