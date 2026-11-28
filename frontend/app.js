@@ -5,7 +5,8 @@ const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n, cur = "CAD") => n == null ? "unknown" : `${cur} $${Math.round(n).toLocaleString("en-US")}`;
 const unknown = (v) => v == null || v === "" ? `<span class="unknown">unknown</span>` : esc(v);
-const statusPill = (s) => `<span class="pill ${esc(s)}">${esc((s || "").replace("_", " "))}</span>`;
+const sentence = (s) => { s = String(s || "").replaceAll("_", " "); return s.charAt(0).toUpperCase() + s.slice(1); };
+const statusPill = (s) => `<span class="pill ${esc(s)}">${esc(sentence(s))}</span>`;
 const blockerLabel = { price: "Price too high", unavailable: "Car not in stock", other: "Other reason" };
 const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Date(iso).toLocaleString(); };
 
@@ -54,7 +55,7 @@ async function loadOverview() {
       ["Ready for review", d.review_ready, `${d.dormant} dormant watches`],
       ["Open sales tasks", d.open_tasks, `${d.approved} approved`],
       ["Potential pipeline", d.potential_pipeline_cad, "Projected, not closed sales", (n) => money(n)],
-      ["FX reference", d.fx_cad_per_usd, d.fx_label, (n) => `${n.toFixed(2)} CAD/USD`],
+      ["CAD per USD", d.fx_cad_per_usd, d.fx_label, (n) => n.toFixed(2)],
     ];
     const box = $("#kpis");
     const fresh = !box.querySelector(".kpi");
@@ -91,7 +92,7 @@ $("#reset-btn").addEventListener("click", (ev) => {
     await api.reset();
     csvText = null; $("#preview").innerHTML = ""; $("#import-result").innerHTML = "";
     $("#import-btn").disabled = true; $("#analyze-btn").disabled = true; $("#import-status").textContent = "";
-    toast("Demo reset to baseline.", "ok");
+    toast("Demo reset to baseline", "ok");
     loadOverview();
   });
 });
@@ -141,7 +142,7 @@ $("#import-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
   renderImport(r);
   $("#analyze-btn").disabled = r.leads.length === 0;
   $("#import-status").textContent = `${r.summary.customers} customers restored. Next: analyze the notes.`;
-  toast("Import finished.", "ok");
+  toast("Import finished", "ok");
 }));
 
 function renderImport(r) {
@@ -171,7 +172,7 @@ function leadRow(l) {
     <td>${l.missing_fields.map((f) => `<span class="flag">${esc(f)}</span>`).join(" ")}</td>
   </tr>
   <tr class="note-row" data-note="${esc(l.id)}"><td colspan="7"><span class="muted small">Original note:</span> <span class="quote">${unknown(l.source_note)}</span>
-    ${l.analysis_source ? `<div class="evidence-inline">${Object.entries(l.evidence).map(([k, q]) => `<span class="ev"><b>${esc(k)}</b> “${esc(q)}”</span>`).join("")}
+    ${l.analysis_source ? `<div class="evidence-inline">${Object.entries(l.evidence).map(([k, q]) => `<span class="ev"><b>${esc(sentence(k))}</b> “${esc(q)}”</span>`).join("")}
     <span class="muted small">via ${l.analysis_source === "ai" ? "AI (validated)" : "rule-based fallback"}</span></div>` : ""}</td></tr>`;
 }
 
@@ -191,7 +192,7 @@ $("#analyze-btn").addEventListener("click", (ev) => busy(ev.target, async () => 
   }
   $("#import-status").textContent = `Analyzed ${done - failed} of ${leads.length}${failed ? `, ${failed} failed` : ""}. See Recovered opportunities.`;
   setTimeout(() => ($("#progress").hidden = true), 800);
-  toast("Analysis complete.", failed ? "error" : "ok");
+  toast(failed ? `Analysis finished, ${failed} failed` : "Analysis complete", failed ? "error" : "ok");
 }));
 
 // ---------------------------------------------------------------- 3. opportunities
@@ -236,9 +237,9 @@ function renderOppTable(animate = false) {
       <td>${x.opportunity.previous_blocker ? esc(blockerLabel[x.opportunity.previous_blocker]) : unknown(null)}</td>
       <td class="small">${esc(x.opportunity.change)}</td>
       <td>${money(x.vehicle.price_cad)}${x.opportunity.reference_currency && x.opportunity.reference_currency !== "CAD"
-        ? `<div class="muted small">≈ ${money(x.opportunity.reference_price, x.opportunity.reference_currency)} ref.</div>` : ""}</td>
+        ? `<div class="muted small">≈ ${money(x.opportunity.reference_price, x.opportunity.reference_currency)}</div>` : ""}</td>
       <td>${statusPill(x.opportunity.status)}</td></tr>`).join("")}</tbody></table>
-    ${rows.length ? "" : `<p class="muted">No opportunities with this status.</p>`}`;
+    ${rows.length ? "" : `<p class="muted">No opportunities with this status</p>`}`;
   if (animate) enterAll(document.querySelectorAll("#opp-table tbody tr"), { y: 6, blur: 4, stagger: 28 });
   document.querySelectorAll("#opp-table th.sortable").forEach((h) => h.addEventListener("click", () => {
     sortDir = sortKey === h.dataset.sort ? -sortDir : 1; sortKey = h.dataset.sort; renderOppTable();
@@ -254,7 +255,7 @@ async function renderDetail() {
   const el = $("#opp-detail");
   const key = x ? `${x.opportunity.id}|${x.opportunity.status}|${x.task?.status}` : "";
   const changed = key !== shownDetail; shownDetail = key;
-  if (!x) { el.innerHTML = `<p class="muted">Select an opportunity to see the evidence.</p>`; return; }
+  if (!x) { el.innerHTML = `<p class="muted">Select an opportunity to see the evidence</p>`; return; }
   const { opportunity: o, lead: l, vehicle: v, task: t } = x;
   const html = `
     ${vehicleImg(v, "hero")}
@@ -262,7 +263,7 @@ async function renderDetail() {
     <h3>What changed</h3><p>${esc(o.change)}</p>
     <h3>Why it matches</h3><p>${esc(o.match_reason)}</p>
     <h3>Evidence from the original note</h3>
-    ${Object.keys(o.evidence).length ? Object.entries(o.evidence).map(([k, q]) => `<blockquote><span class="ev-k">${esc(k)}</span>“${esc(q)}”</blockquote>`).join("") : `<p class="muted">No quoted evidence.</p>`}
+    ${Object.keys(o.evidence).length ? Object.entries(o.evidence).map(([k, q]) => `<blockquote><span class="ev-k">${esc(k)}</span>“${esc(q)}”</blockquote>`).join("") : `<p class="muted">No quoted evidence</p>`}
     <h3>Still to check</h3><ul class="blockers">${o.remaining_blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
     <h3>Vehicle</h3><p>${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}${o.reference_currency && o.reference_currency !== "CAD" ? ` (≈ ${money(o.reference_price, o.reference_currency)} reference, not landed cost)` : ""}</p>
     ${t ? `<h3>Sales task</h3><div class="task"><p>${esc(t.action)}</p><div class="muted small">Task ${esc(t.status)}${t.outreach ? ` · outreach: ${esc(t.outreach.replaceAll("_", " "))}` : ""}</div></div>` : ""}
@@ -279,7 +280,7 @@ async function renderDetail() {
     await loadOpportunities();
   }));
   $("#dismiss-btn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
-    await api.dismiss(o.id); toast("Dismissed."); await loadOpportunities();
+    await api.dismiss(o.id); toast("Dismissed"); await loadOpportunities();
   }));
 }
 
@@ -309,7 +310,7 @@ async function loadDemo() {
       return `<article class="vcard ${status === "available" ? "" : esc(status)}">
       ${vehicleImg(v, "card")}
       <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} · ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
-        <div class="vcard-meta"><div class="vcard-price">${money(v.price_cad)}<small>${money(v.price_cad / dash.fx_cad_per_usd, "USD")} ref.</small></div>
+        <div class="vcard-meta"><div class="vcard-price">${money(v.price_cad)}<small>≈ ${money(v.price_cad / dash.fx_cad_per_usd, "USD")}</small></div>
           <span class="pill ${pillClass}">${esc(status)}</span></div>
         <div class="vcard-foot"><span class="mono">${esc(v.id)}</span><span>Updated ${esc(v.updated_at.slice(0, 10))}</span></div></div></article>`;
     }).join("")}</div>`;
@@ -369,9 +370,9 @@ const palette = commandPalette(() => [
   { label: "Use full 100-row dataset", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"),
     run: () => { location.hash = "import"; setTimeout(() => $("#full-btn").click(), 160); } },
   { label: "Import loaded file", keywords: "upload csv", icon: ICON("M12 15V4M7.5 8.5L12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"),
-    run: () => { location.hash = "import"; setTimeout(() => ($("#import-btn").disabled ? toast("Load a CSV first.") : $("#import-btn").click()), 160); } },
+    run: () => { location.hash = "import"; setTimeout(() => ($("#import-btn").disabled ? toast("Load a CSV first") : $("#import-btn").click()), 160); } },
   { label: "Analyze notes", keywords: "ai extract", icon: ICON("M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"),
-    run: () => { location.hash = "import"; setTimeout(() => ($("#analyze-btn").disabled ? toast("Import leads first.") : $("#analyze-btn").click()), 160); } },
+    run: () => { location.hash = "import"; setTimeout(() => ($("#analyze-btn").disabled ? toast("Import leads first") : $("#analyze-btn").click()), 160); } },
   ...["review_ready|Review ready", "dormant|Dormant", "approved|Approved"].map((s) => { const [v, l] = s.split("|"); return {
     label: `Show ${l.toLowerCase()} opportunities`, keywords: "filter status", icon: ICON("M4 6h16M7 12h10M10 18h4"),
     run: () => { location.hash = "opportunities"; setTimeout(() => $(`#status-seg [data-v="${v}"]`).click(), 160); } }; }),
