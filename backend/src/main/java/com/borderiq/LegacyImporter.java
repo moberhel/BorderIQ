@@ -12,6 +12,7 @@ import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -116,6 +117,8 @@ public final class LegacyImporter {
             if (existing == null && incoming.email != null) { existing = byEmail.get(incoming.email); reason = "same email"; }
             if (existing != null) {
                 merge(existing, incoming);
+                byId.putIfAbsent(leadId, existing);
+                if (incoming.email != null) byEmail.putIfAbsent(incoming.email, existing);
                 DuplicateRow d = new DuplicateRow();
                 d.row = rowNumber; d.leadId = leadId; d.mergedInto = existing.id; d.reason = reason; d.confirmed = true;
                 result.duplicates.add(d);
@@ -133,7 +136,7 @@ public final class LegacyImporter {
             if (nameKey != null) byName.putIfAbsent(nameKey, incoming);
         }
 
-        for (Lead l : byId.values()) {
+        for (Lead l : new LinkedHashSet<>(byId.values())) {
             l.missingFields = missingFields(l);
             result.leads.add(l);
         }
