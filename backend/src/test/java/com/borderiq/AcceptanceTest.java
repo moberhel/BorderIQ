@@ -137,6 +137,24 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void importerNormalizesFieldsButPreservesNoteTextExactly() {
+        String note = "  Original note with surrounding spaces.  ";
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            " lead-space ,  Person Name  , PERSON@EXAMPLE.COM ,  USA  , Porsche GT3RS ,\"" + note
+                + "\",2026-01-01, permitted ");
+
+        ImportResult result = svc.importCsv(csv);
+        Lead lead = result.leads.get(0);
+
+        assertEquals("lead-space", lead.id);
+        assertEquals("Person Name", lead.name);
+        assertEquals("person@example.com", lead.email);
+        assertEquals("USA", lead.country);
+        assertEquals(note, lead.sourceNote);
+        assertEquals("permitted", lead.contactPermission);
+    }
+
+    @Test
     public void duplicatePermissionConflictDefaultsToProhibited() {
         String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
             "lead-a,Person,person@example.com,US,,,2026-01-01,permitted",

@@ -104,7 +104,8 @@ public final class LegacyImporter {
             incoming.email = email == null ? null : email.toLowerCase(Locale.ROOT);
             incoming.country = cell(cells, col, "country");
             incoming.rawVehicleInterest = cell(cells, col, "vehicle_interest");
-            incoming.sourceNote = cell(cells, col, "notes");
+            String note = cells.get(col.get("notes"));
+            incoming.sourceNote = note.isBlank() ? null : note;
             incoming.inquiryDate = date;
             incoming.contactPermission = permission;
             VehicleCatalog.Canonical v = VehicleCatalog.find(incoming.rawVehicleInterest);
