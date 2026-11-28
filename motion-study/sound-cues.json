@@ -1,0 +1,164 @@
+[
+  {
+    "beat": 1,
+    "target_peak_seconds": 0.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 23898
+  },
+  {
+    "beat": 2,
+    "target_peak_seconds": 1.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 47898
+  },
+  {
+    "beat": 3,
+    "target_peak_seconds": 1.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 71898
+  },
+  {
+    "beat": 4,
+    "target_peak_seconds": 2.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 95898
+  },
+  {
+    "beat": 5,
+    "target_peak_seconds": 2.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 119898
+  },
+  {
+    "beat": 6,
+    "target_peak_seconds": 3.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 143898
+  },
+  {
+    "beat": 7,
+    "target_peak_seconds": 3.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 167898
+  },
+  {
+    "beat": 8,
+    "target_peak_seconds": 4.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 191898
+  },
+  {
+    "beat": 9,
+    "target_peak_seconds": 4.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 215898
+  },
+  {
+    "beat": 10,
+    "target_peak_seconds": 5.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 239898
+  },
+  {
+    "beat": 11,
+    "target_peak_seconds": 5.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 263898
+  },
+  {
+    "beat": 12,
+    "target_peak_seconds": 6.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 287898
+  },
+  {
+    "beat": 13,
+    "target_peak_seconds": 6.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 311898
+  },
+  {
+    "beat": 14,
+    "target_peak_seconds": 7.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 335898
+  },
+  {
+    "beat": 15,
+    "target_peak_seconds": 7.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 359898
+  },
+  {
+    "beat": 16,
+    "target_peak_seconds": 8.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 383898
+  },
+  {
+    "beat": 17,
+    "target_peak_seconds": 8.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 407898
+  },
+  {
+    "beat": 18,
+    "target_peak_seconds": 9.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 431898
+  },
+  {
+    "beat": 19,
+    "target_peak_seconds": 9.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 455898
+  },
+  {
+    "beat": 20,
+    "target_peak_seconds": 10.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 479898
+  },
+  {
+    "beat": 21,
+    "target_peak_seconds": 10.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 503898
+  },
+  {
+    "beat": 22,
+    "target_peak_seconds": 11.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 527898
+  },
+  {
+    "beat": 23,
+    "target_peak_seconds": 11.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 551898
+  },
+  {
+    "beat": 24,
+    "target_peak_seconds": 12.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 575898
+  },
+  {
+    "beat": 25,
+    "target_peak_seconds": 12.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 599898
+  },
+  {
+    "beat": 26,
+    "target_peak_seconds": 13.0,
+    "waveform_peak_sample": 102,
+    "start_sample": 623898
+  },
+  {
+    "beat": 27,
+    "target_peak_seconds": 13.5,
+    "waveform_peak_sample": 102,
+    "start_sample": 647898
+  }
+]

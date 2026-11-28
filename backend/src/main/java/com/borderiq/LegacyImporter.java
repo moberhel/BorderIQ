@@ -12,6 +12,7 @@ import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +47,11 @@ public final class LegacyImporter {
         // Header: match columns by name so column order does not matter.
         List<String> header = rows.get(0).stream().map(h -> h.trim().toLowerCase(Locale.ROOT)).toList();
         Map<String, Integer> col = new HashMap<>();
-        for (int i = 0; i < header.size(); i++) col.put(header.get(i), i);
+        for (int i = 0; i < header.size(); i++) {
+            if (col.put(header.get(i), i) != null) {
+                throw new ApiException(400, "The header contains duplicate column \"" + header.get(i) + "\".");
+            }
+        }
         List<String> missing = COLUMNS.stream().filter(c -> !col.containsKey(c)).toList();
         if (missing.size() > 0) {
             throw new ApiException(400, "The header is missing column(s): " + String.join(", ", missing)
@@ -104,7 +109,8 @@ public final class LegacyImporter {
             incoming.email = email == null ? null : email.toLowerCase(Locale.ROOT);
             incoming.country = cell(cells, col, "country");
             incoming.rawVehicleInterest = cell(cells, col, "vehicle_interest");
-            incoming.sourceNote = cell(cells, col, "notes");
+            String note = cells.get(col.get("notes"));
+            incoming.sourceNote = note.isBlank() ? null : note;
             incoming.inquiryDate = date;
             incoming.contactPermission = permission;
             VehicleCatalog.Canonical v = VehicleCatalog.find(incoming.rawVehicleInterest);
@@ -116,6 +122,8 @@ public final class LegacyImporter {
             if (existing == null && incoming.email != null) { existing = byEmail.get(incoming.email); reason = "same email"; }
             if (existing != null) {
                 merge(existing, incoming);
+                byId.putIfAbsent(leadId, existing);
+                if (incoming.email != null) byEmail.putIfAbsent(incoming.email, existing);
                 DuplicateRow d = new DuplicateRow();
                 d.row = rowNumber; d.leadId = leadId; d.mergedInto = existing.id; d.reason = reason; d.confirmed = true;
                 result.duplicates.add(d);
@@ -133,7 +141,7 @@ public final class LegacyImporter {
             if (nameKey != null) byName.putIfAbsent(nameKey, incoming);
         }
 
-        for (Lead l : byId.values()) {
+        for (Lead l : new LinkedHashSet<>(byId.values())) {
             l.missingFields = missingFields(l);
             result.leads.add(l);
         }
@@ -212,9 +220,10 @@ public final class LegacyImporter {
     static String parsePermission(String s) {
         if (s == null) return "unknown";
         return switch (s.trim().toLowerCase(Locale.ROOT)) {
-            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in" -> "permitted";
-            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out" -> "prohibited";
-            case "unknown", "?" -> "unknown";
+            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in", "allowed", "allow", "consent given", "contact_me" -> "permitted";
+            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out", "blocked", "deny", "denied",
+                 "do not contact", "do-not-contact", "consent denied", "no contact" -> "prohibited";
+            case "", "unknown", "n/a", "na", "not known", "unspecified", "?" -> "unknown";
             default -> null;
         };
     }

@@ -1,3 +1,5 @@
+> The dark recovery UI revision supersedes the font, token and motion values below. See [current design and motion documentation](motion-study/README.md). The shared interaction-kit files remain available; the current app uses native controls and `frontend/motion.js` to avoid applying two feedback systems to a control.
+
 # DESIGN.md — BorderIQ
 
 The source of every interface value in `frontend/`. Before any UI work, read this file and use

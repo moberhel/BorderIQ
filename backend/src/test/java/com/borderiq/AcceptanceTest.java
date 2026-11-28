@@ -81,6 +81,30 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void charactersAfterClosedQuotedFieldAreRejected() {
+        ApiException error = assertThrows(ApiException.class,
+            () -> svc.importCsv(String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+                "lead-1,Person,person@example.com,USA,Porsche,\"note\"extra,2026-01-01,permitted")));
+        assertTrue(error.getMessage().contains("after a quoted field"));
+    }
+
+    @Test
+    public void duplicateHeaderColumnsAreRejected() {
+        String csv = "lead_id,name,email,country,vehicle_interest,notes,inquiry_date,contact_permission,lead_id\n"
+            + "lead-001,Michael,michael@example.com,USA,Porsche,,2026-01-01,permitted,extra";
+        ApiException error = assertThrows(ApiException.class, () -> svc.importCsv(csv));
+        assertTrue(error.getMessage().contains("duplicate column"));
+    }
+
+    @Test
+    public void unexpectedQuotesInUnquotedFieldsAreRejected() {
+        ApiException error = assertThrows(ApiException.class,
+            () -> svc.importCsv(String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+                "lead-1,Mi\"chael,michael@example.com,USA,Porsche,,2026-01-01,permitted")));
+        assertTrue(error.getMessage().contains("unexpected quote"));
+    }
+
+    @Test
     public void confirmedDuplicateDoesNotCreateTwoCustomers() {
         assertTrue(store.listLeads().isEmpty());
         ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));
@@ -99,6 +123,21 @@ public class AcceptanceTest {
         assertNotNull(store.getLead("lead-a"));
         assertNotNull(store.getLead("lead-b"));
         assertTrue(r.duplicates.stream().anyMatch(d -> "lead-b".equals(d.leadId) && !d.confirmed));
+    }
+
+    @Test
+    public void mergedLeadIdsRemainAliasesForLaterRows() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Person,shared@example.com,US,,first note,2026-01-01,unknown",
+            "lead-b,Person,shared@example.com,US,,second note,2026-01-02,unknown",
+            "lead-b,Person,updated@example.com,US,,third note,2026-01-03,unknown");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(1, result.leads.size());
+        assertEquals(Integer.valueOf(2), result.summary.get("duplicates_merged"));
+        assertEquals("lead-a", result.leads.get(0).id);
+        assertTrue(result.leads.get(0).mergedFrom.contains("lead-b"));
+        assertTrue(result.leads.get(0).sourceNote.contains("third note"));
     }
 
     @Test
@@ -137,6 +176,49 @@ public class AcceptanceTest {
         assertEquals("prohibited", store.getLead("lead-prohibited").contactPermission);
         assertEquals("permitted", store.getLead("lead-legacy-yes").contactPermission);
         assertEquals("prohibited", store.getLead("lead-legacy-no").contactPermission);
+    }
+
+    @Test
+    public void permissionAliasesAndUnknownValuesNormalizeSafely() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-allow,Allow,allow@example.com,US,,,2026-01-01, Allowed ",
+            "lead-deny,Deny,deny@example.com,US,,,2026-01-01,Do Not Contact",
+            "lead-unknown,Unknown,unknown@example.com,US,,,2026-01-01,Not Known");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(0, result.rejected.size());
+        assertEquals("permitted", store.getLead("lead-allow").contactPermission);
+        assertEquals("prohibited", store.getLead("lead-deny").contactPermission);
+        assertEquals("unknown", store.getLead("lead-unknown").contactPermission);
+    }
+
+    @Test
+    public void importerNormalizesFieldsButPreservesNoteTextExactly() {
+        String note = "  Original note with surrounding spaces.  ";
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            " lead-space ,  Person Name  , PERSON@EXAMPLE.COM ,  USA  , Porsche GT3RS ,\"" + note
+                + "\",2026-01-01, permitted ");
+
+        ImportResult result = svc.importCsv(csv);
+        Lead lead = result.leads.get(0);
+
+        assertEquals("lead-space", lead.id);
+        assertEquals("Person Name", lead.name);
+        assertEquals("person@example.com", lead.email);
+        assertEquals("USA", lead.country);
+        assertEquals(note, lead.sourceNote);
+        assertEquals("permitted", lead.contactPermission);
+    }
+
+    @Test
+    public void duplicatePermissionConflictDefaultsToProhibited() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Person,person@example.com,US,,,2026-01-01,permitted",
+            "lead-a,Person,person@example.com,US,,,2026-01-02,prohibited");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(1, result.leads.size());
+        assertEquals("prohibited", store.getLead("lead-a").contactPermission);
     }
 
     @Test

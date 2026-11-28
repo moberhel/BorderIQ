@@ -13,7 +13,7 @@ async function request(method, path, body, contentType = "application/json") {
   try {
     res = await fetch(API_BASE + path, opts);
   } catch (e) {
-    throw new Error("Cannot reach the backend. Is the Java server running on port 8080?");
+    throw new Error("Cannot reach the backend. Check that the local server is running, then try again.");
   }
   const text = await res.text();
   let data;
@@ -37,12 +37,12 @@ const api = {
   reset:         ()          => request("POST", "/api/reset", {}),
   sampleCsv:     async ()    => {
     const res = await fetch(API_BASE + "/api/fixtures/legacy-crm-sample.csv");
-    if (!res.ok) throw new Error("Could not load the sample file.");
+    if (!res.ok) throw new Error("Could not load the sample file. Retry Load sample CSV or choose a CSV file.");
     return res.text();
   },
   fullCsv:       async ()    => {
     const res = await fetch(API_BASE + "/api/fixtures/legacy-crm.csv");
-    if (!res.ok) throw new Error("Could not load the full demo file.");
+    if (!res.ok) throw new Error("Could not load the full demo file. Retry Load full demo CSV or choose a CSV file.");
     return res.text();
   },
 };

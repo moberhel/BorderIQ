@@ -3,33 +3,24 @@
 // ---------------------------------------------------------------- helpers
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = (n, cur = "CAD") => n == null ? "unknown" : `${cur} $${Math.round(n).toLocaleString("en-US")}`;
+const money = (n, cur = "CAD") => n == null ? "unknown" : `${cur} ${new Intl.NumberFormat(undefined, {style:"currency", currency:["CAD","USD","EUR","GBP"].includes(cur) ? cur : "CAD", currencyDisplay:"narrowSymbol", maximumFractionDigits:0}).format(n)}`;
 const unknown = (v) => v == null || v === "" ? `<span class="unknown">unknown</span>` : esc(v);
 const sentence = (s) => { s = String(s || "").replaceAll("_", " "); return s.charAt(0).toUpperCase() + s.slice(1); };
 const statusPill = (s) => `<span class="pill ${esc(s)}">${esc(sentence(s))}</span>`;
 const blockerLabel = { price: "Price too high", unavailable: "Car not in stock", other: "Other reason" };
-const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Date(iso).toLocaleString(); };
+const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"}).format(new Date(iso)); };
 
 const toast = makeToaster($("#toast"));
+const busyRegion = (el, on) => el.setAttribute("aria-busy", String(on));
+const loading = (label) => `<p class="skeleton" role="status">${esc(label)}…</p>`;
 
 /** Run an async action: the button morphs into a loader, then a check (or ✕), then back. */
 async function busy(btn, fn) {
   try { return await morphButton(btn, fn); }
-  catch (e) { toast(e.message, "error"); }
+  catch (e) { toast(`${e.message} Review the inputs and try the action again.`, "error"); }
 }
 
-const errorBox = (e) => `<div class="error-box" role="alert">${esc(e.message)}</div>`;
-
-// Skeletons mirror the real layout of each region while its first load is in flight.
-const sk = (w, cls = "") => `<span class="sk ${cls}" style="width:${w}"></span>`;
-const SKELETON = {
-  oppTable: () => `<table class="table" aria-hidden="true"><thead><tr><th>Buyer</th><th>Vehicle</th><th>Previous obstacle</th><th>Current change</th><th>Price</th><th>Status</th></tr></thead><tbody>
-    ${Array.from({ length: 6 }, () => `<tr><td>${sk("96px")}${sk("48px", "sk-sm")}</td><td><div class="veh-cell"><span class="sk sk-thumb"></span><div>${sk("56px", "sk-sm")}${sk("80px")}</div></div></td>
-      <td>${sk("104px")}</td><td>${sk("140px", "sk-sm")}${sk("112px", "sk-sm")}</td><td>${sk("96px")}</td><td>${sk("80px")}</td></tr>`).join("")}</tbody></table>`,
-  inventory: () => `<div class="inv-grid" aria-hidden="true">${Array.from({ length: 4 }, () => `<article class="vcard"><div class="vimg vimg-card sk-block"></div>
-    <div class="vcard-body">${sk("88px", "sk-sm")}${sk("120px")}<div class="vcard-meta">${sk("112px")}${sk("64px", "sk-sm")}</div></div></article>`).join("")}</div>`,
-};
-function busyRegion(el, on) { el.setAttribute("aria-busy", on ? "true" : "false"); }
+const errorBox = (e) => `<div class="error-box" role="alert">${esc(e.message)} Check the connection and <button class="btn" onclick="route()">retry</button>.</div>`;
 
 // ---------------------------------------------------------------- router
 const screens = ["overview", "import", "opportunities", "demo"];
@@ -38,7 +29,8 @@ let currentTab = null;
 async function route() {
   const tab = screens.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
   const link = document.querySelector(`.tabs a[data-tab="${tab}"]`);
-  document.querySelectorAll(".tabs a").forEach((a) => { a.classList.toggle("active", a === link); a === link ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a === link));
+  document.querySelectorAll(".tabs a").forEach(a => a === link ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   navInd.moveTo(link);
   if (tab !== currentTab) {
     const prev = currentTab && $(`#screen-${currentTab}`);
@@ -47,7 +39,8 @@ async function route() {
     if (currentTab !== tab) return;                 // a newer navigation won
     screens.forEach((s) => { const el = $(`#screen-${s}`); el.hidden = s !== tab; el.getAnimations().forEach((a) => a.cancel()); });
     const screen = $(`#screen-${tab}`);
-    enter(screen.querySelector(".screen-head"), { y: 10, blur: 6 });
+    const heading = screen.querySelector("h1"); document.title = heading.textContent + " · BorderIQ"; heading.tabIndex = -1; if (prev) heading.focus();
+    if (!prev) enter(screen.querySelector(".screen-head"));
     enterAll(screen.querySelectorAll(":scope > .card, :scope > .grid-2 > .card, :scope > .grid-3 > .card, :scope > .split > .card, :scope > .seg"), { delay: 40, stagger: 45 });
   }
   ({ overview: loadOverview, import: () => {}, opportunities: loadOpportunities, demo: loadDemo })[tab]();
@@ -57,54 +50,58 @@ addEventListener("resize", () => { navInd.moveTo($(".tabs a.active"), { jump: tr
 
 // ---------------------------------------------------------------- 1. overview
 async function loadOverview() {
+  busyRegion($("#kpis"), true);
+  $("#kpis").innerHTML = loading("Loading recovery metrics");
   try {
     const [d, opps] = await Promise.all([api.dashboard(), api.opportunities()]);
-    $("#ai-badge").hidden = !d.ai_enabled;
-    $("#ai-badge").textContent = "AI extraction on"; $("#ai-badge").className = "badge ok";
+    $("#ai-badge").hidden = false;
+    $("#ai-badge").textContent = d.ai_enabled ? "AI extraction on" : "Rule-based extraction"; $("#ai-badge").className = "badge";
     const kpis = [
       ["Restored customers", d.imported_customers, `${d.analyzed_customers} analyzed`],
       ["Ready for review", d.review_ready, `${d.dormant} dormant watches`],
       ["Open sales tasks", d.open_tasks, `${d.approved} approved`],
-      ["Potential pipeline", d.potential_pipeline_cad, "Projected, not closed sales", (n) => money(n)],
+      ["Potential pipeline", d.potential_pipeline_cad, d.pipeline_label, (n) => money(n)],
       ["CAD per USD", d.fx_cad_per_usd, d.fx_label, (n) => n.toFixed(2)],
     ];
     const box = $("#kpis");
-    const fresh = !box.querySelector(".kpi:not(.kpi-sk)");
+    const fresh = !box.querySelector(".kpi");
     if (fresh) box.innerHTML = kpis.map(([k]) => `<div class="kpi"><div class="kpi-label">${k}</div><div class="kpi-value"></div><div class="kpi-sub"></div></div>`).join("");
     kpis.forEach(([, v, sub, fmt], i) => {
       const card = box.children[i];
       card.querySelector(".kpi-sub").textContent = sub;
       countTo(card.querySelector(".kpi-value"), Number(v) || 0, fmt);   // numbers spring to their new value
     });
+    $("#coverage").innerHTML = `<section class="coverage"><div><h2>Note analysis coverage</h2><p>${d.analyzed_customers} of ${d.imported_customers} restored customers analyzed</p></div><progress aria-label="Note analysis coverage" value="${d.analyzed_customers}" max="${d.imported_customers || 1}"></progress><a href="#import">Open legacy import →</a></section>`;
     if (fresh) enterAll(box.children, { stagger: 45 });
-    busyRegion(box, false);
 
+    const dismissed = opps.filter(x => x.opportunity.status === "dismissed").length;
+    const states = [["Review ready", d.review_ready, "ready"], ["Dormant", d.dormant, "watch"], ["Approved", d.approved, "approved"], ["Dismissed", dismissed, "dismissed"]];
+    $("#recovery-breakdown").innerHTML = `<section class="card recovery-panel"><div><span class="eyebrow">Recovery outlook</span><h2>Recovery status</h2><p class="muted">${opps.length} opportunities returned by the matching service</p></div><div class="distribution" aria-label="Opportunity status breakdown">${states.map(([label,n,cls]) => `<div class="distribution-row"><span>${label}</span><meter class="${cls}" aria-label="${label}" min="0" max="${opps.length || 1}" value="${n}">${n}</meter><strong>${n}</strong></div>`).join("")}</div></section>`;
+    revealChart($("#recovery-breakdown"));
     $("#activity").innerHTML = d.recent_activity.length
       ? d.recent_activity.map((a) => `<li><span class="muted small">${ago(a.at)}</span>${esc(a.message)}</li>`).join("")
-      : `<li class="muted">Nothing yet. Start on the Legacy import screen.</li>`;
+      : `<li class="muted">Activity will appear as records are restored and market events are applied. <a href="#import">Restore a CRM file</a></li>`;
 
     const ready = opps.filter((x) => x.opportunity.status === "review_ready");
     $("#overview-ready").innerHTML = ready.length
-      ? ready.map((x) => `<a class="mini-opp ui-press ui-press--surface ui-press--on-dark ui-focus" href="#opportunities" data-open="${esc(x.opportunity.id)}">
+      ? ready.map((x) => `<a class="mini-opp" href="#opportunities" data-open="${esc(x.opportunity.id)}">
           ${vehicleImg(x.vehicle, "thumb")}
-          <div class="mini-opp-text"><strong>${esc(x.lead.name || x.lead.email)}</strong>
-          <span>${esc(x.vehicle.make)} ${esc(x.vehicle.model)}</span>
-          <span class="muted small">${esc(x.opportunity.change)}</span></div></a>`).join("")
-      : `<p class="muted">No recovered deals yet. Import leads, analyze them, then trigger an event.</p>`;
+          <div><strong>${esc(x.lead.name || x.lead.email)}</strong> · ${esc(x.vehicle.make)} ${esc(x.vehicle.model)}
+          <div class="muted small">${esc(x.opportunity.change)}</div></div></a>`).join("")
+      : `<p class="muted">No review-ready opportunities yet. Restore records and analyze their notes, then explore a market change. <a href="#import">Open legacy import</a></p>`;
     enterAll($("#overview-ready").children, { stagger: 40, delay: 120 });
     enterAll($("#activity").children, { stagger: 30, delay: 120, max: 8 });
-    busyRegion($("#activity"), false); busyRegion($("#overview-ready"), false);
     document.querySelectorAll("[data-open]").forEach((a) => a.addEventListener("click", () => (selectedOpp = a.dataset.open)));
   } catch (e) {
-    $("#kpis").innerHTML = errorBox(e); enter($("#kpis")); busyRegion($("#kpis"), false);
-  }
+    $("#kpis").innerHTML = errorBox(e); enter($("#kpis"));
+  } finally { busyRegion($("#kpis"), false); }
 }
 
 $("#reset-btn").addEventListener("click", (ev) => {
   if (!confirm("Reset the demo? This deletes imported leads, opportunities and events.")) return;
   busy(ev.target, async () => {
     await api.reset();
-    csvText = null; $("#preview").innerHTML = ""; $("#import-result").innerHTML = ""; dropState("", "");
+    csvText = null; $("#drop").dataset.state = ""; $("#drop-status").textContent = ""; $("#preview").innerHTML = ""; $("#import-result").innerHTML = "";
     $("#import-btn").disabled = true; $("#analyze-btn").disabled = true; $("#import-status").textContent = "";
     toast("Demo reset to baseline", "ok");
     loadOverview();
@@ -114,57 +111,61 @@ $("#reset-btn").addEventListener("click", (ev) => {
 // ---------------------------------------------------------------- 2. import
 let csvText = null;
 
-function parseCsvPreview(text) { // light preview only; the server does the real parsing
-  return text.split(/\r?\n/).filter(Boolean).slice(0, 8).map((line) => {
-    const out = []; let cur = "", q = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (c === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
-      else if (c === "," && !q) { out.push(cur); cur = ""; }
-      else cur += c;
-    }
-    out.push(cur); return out;
-  });
+function parseCsvPreview(text) { // Preview only; backend validation is authoritative.
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length && rows.length < 8; i++) {
+    const c = text[i];
+    if (c === '"') { if (quoted && text[i+1] === '"') {cell += '"'; i++;} else quoted = !quoted; }
+    else if (c === "," && !quoted) {row.push(cell); cell = "";}
+    else if ((c === "\n" || c === "\r") && !quoted) {
+      if (c === "\r" && text[i+1] === "\n") i++;
+      row.push(cell); if (row.some(Boolean)) rows.push(row); row=[]; cell="";
+    } else cell += c;
+  }
+  if (rows.length < 8 && (cell || row.length)) {row.push(cell); rows.push(row);}
+  return rows;
 }
 
 function setCsv(text, name) {
-  csvText = text;
-  dropState("loaded", `${name} loaded. Drop or choose another CSV to replace it.`);
+  $("#file-error").textContent = "";
+  $("#file").removeAttribute("aria-invalid"); $("#preview").replaceChildren(); $("#import-result").replaceChildren(); $("#analyze-btn").disabled = true; $("#import-status").textContent = "";
+  $("#drop").dataset.state = text.trim() ? "loaded" : "";
+  $("#drop-status").textContent = text.trim() ? `${name} loaded. Choose another CSV to replace it.` : "";
+  csvText = text.trim() ? text : null; $("#import-btn").disabled = !csvText;
+  if (!csvText) { $("#import-status").textContent = "This file is empty. Choose a CSV with a header and records."; return; }
   const rows = parseCsvPreview(text);
-  const total = text.split(/\r?\n/).filter(Boolean).length - 1;
-  $("#preview").innerHTML = `<p class="muted small">Preview of <strong>${esc(name)}</strong> (${total} data rows, first ${Math.min(7, total)} shown)</p>
+  if (!rows.length) { $("#import-btn").disabled = true; $("#import-status").textContent = "No records found. Choose a CSV with a header and records."; return; }
+
+  $("#preview").innerHTML = `<p class="muted small">Preview of <strong>${esc(name)}</strong> (unvalidated preview; up to 7 records shown). Scroll horizontally to inspect every column.</p>
     <div class="table-wrap"><table class="table compact"><thead><tr>${rows[0].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
     <tbody>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   $("#import-btn").disabled = false;
 }
 
-// Drop zone: highlighted while a file is anywhere over the window, stronger over the zone,
-// rejects non-CSV files with a reason, and never lets a stray drop open the file in the tab.
+async function readFile(file) {
+  try {
+    if (!/\.csv$/i.test(file.name)) throw new Error("Choose a file ending in .csv. Export your CRM records as CSV and try again.");
+    setCsv(await file.text(), file.name);
+  } catch (e) { $("#drop").dataset.state = "reject"; $("#file-error").textContent = e.message; $("#file").setAttribute("aria-invalid", "true"); $("#file").focus(); }
+}
+$("#file").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  readFile(f); e.target.value = "";
+});
 const drop = $("#drop");
-const isCsv = (f) => /\.csv$/i.test(f.name) || f.type === "text/csv";
-function dropState(state, msg) {
-  drop.dataset.state = state || "";
-  if (msg != null) $("#drop-status").textContent = msg;
-}
-function takeFile(f) {
-  if (!f) return;
-  if (!isCsv(f)) { dropState("reject", `${f.name} is not a CSV. Choose a .csv export from the old CRM.`); return; }
-  f.text().then((t) => setCsv(t, f.name)).catch(() => dropState("reject", `Could not read ${f.name}. Try choosing it again.`));
-}
-$("#file").addEventListener("change", (e) => { takeFile(e.target.files[0]); e.target.value = ""; });
 let dragDepth = 0;
-const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
-addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; dragDepth++; document.body.classList.add("dragging-file"); });
+const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes("Files");
+addEventListener("dragenter", e => { if (hasFiles(e)) { dragDepth++; document.body.classList.add("dragging-file"); } });
 addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging-file"); } });
-addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
-addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging-file"); drop.classList.remove("over"); });
+addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("drop", e => { if (hasFiles(e)) e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging-file"); });
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", (e) => {
   e.preventDefault(); drop.classList.remove("over");
-  const files = [...e.dataTransfer.files];
-  if (files.length > 1) { dropState("reject", "Drop one CSV at a time."); return; }
-  takeFile(files[0]);
+  if ($("#file").disabled) return;
+  if (e.dataTransfer.files.length > 1) { $("#file-error").textContent = "Drop one CSV at a time."; $("#drop").dataset.state = "reject"; return; }
+  const f = e.dataTransfer.files[0]; if (f) readFile(f);
 });
 $("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm_sample.csv (synthetic)")));
 $("#full-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.fullCsv(), "legacy_crm.csv (synthetic)")));
@@ -172,6 +173,7 @@ $("#full-btn").addEventListener("click", (ev) => busy(ev.target, async () => set
 $("#import-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
   const r = await api.importCsv(csvText);
   renderImport(r);
+  const heading = $("#import-result h2"); heading.tabIndex = -1; heading.focus();
   $("#analyze-btn").disabled = r.leads.length === 0;
   $("#import-status").textContent = `${r.summary.customers} customers restored. Next: analyze the notes.`;
   toast("Import finished", "ok");
@@ -181,15 +183,16 @@ function renderImport(r) {
   const s = r.summary;
   const tile = (k, v, cls = "") => `<div class="kpi ${cls}"><div class="kpi-label">${k}</div><div class="kpi-value">${v}</div></div>`;
   $("#import-result").innerHTML = `
-    <div class="kpis">${tile("Rows read", s.total_rows)}${tile("Accepted", s.accepted, "good")}${tile("Rejected", s.rejected, s.rejected ? "bad" : "")}
+    <section class="restoration-title"><span class="eyebrow">Restoration report</span><h2>Restoration report</h2><p>${s.customers} customers restored from ${s.total_rows} source rows. Original notes remain intact.</p></section>
+    <div class="before-after"><section class="card"><span class="eyebrow">Before / CSV export</span><h3>Unstructured source</h3><strong class="comparison-number">${s.total_rows} rows</strong><p>Original vehicle entries, free-text notes and potential duplicates.</p></section><section class="card"><span class="eyebrow">After / Restored records</span><h3>Ready for investigation</h3><strong class="comparison-number">${s.customers} customers</strong><p>${s.duplicates_merged} duplicate rows merged · ${s.rejected} rows held for correction. Missing fields stay unknown.</p></section></div><h2>Import quality</h2><progress aria-label="Accepted import rows" value="${s.accepted}" max="${s.total_rows || 1}"></progress><div class="kpis">${tile("Rows read", s.total_rows)}${tile("Accepted", s.accepted, "good")}${tile("Rejected", s.rejected, s.rejected ? "bad" : "")}
       ${tile("Duplicates merged", s.duplicates_merged)}${tile("Possible duplicates", s.possible_duplicates)}</div>
-    ${r.rejected.length ? `<div class="card"><h2>Rejected rows</h2><table class="table"><thead><tr><th>Row</th><th>lead_id</th><th>Why</th></tr></thead>
+    ${r.rejected.length ? `<div class="card"><h2>Rows to correct</h2><p class="muted">Correct the source CSV using the reasons below, then import it again.</p><table class="table"><thead><tr><th>Row</th><th>lead_id</th><th>Why</th></tr></thead>
       <tbody>${r.rejected.map((x) => `<tr><td>${x.row}</td><td>${unknown(x.lead_id)}</td><td>${esc(x.error)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${r.duplicates.length ? `<div class="card"><h2>Duplicates</h2><table class="table"><thead><tr><th>Row</th><th>lead_id</th><th>Result</th></tr></thead>
       <tbody>${r.duplicates.map((x) => `<tr><td>${x.row}</td><td>${esc(x.lead_id)}</td><td>${x.confirmed
         ? `Merged into <strong>${esc(x.merged_into)}</strong> (${esc(x.reason)})` : `<span class="flag">Check</span> ${esc(x.reason)}`}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <div class="card"><h2>Restored customers</h2>
-      <div class="table-wrap"><table class="table" id="restored"><thead><tr><th>Customer</th><th>Old CRM said</th><th>Restored vehicle</th>
+    <div class="card"><h2>Source → restored record</h2><p class="table-hint">Compare the original vehicle entry with the normalized model. Analyze notes to extract budgets and blockers. Scroll horizontally for all fields.</p>
+      <div class="table-wrap"><table class="table" id="restored"><thead><tr><th>Customer</th><th>Original vehicle entry</th><th>Normalized vehicle</th>
       <th>Budget</th><th>Blocker</th><th>Consent</th><th>Missing</th></tr></thead><tbody>${r.leads.map(leadRow).join("")}</tbody></table></div></div>`;
 }
 
@@ -201,7 +204,7 @@ function leadRow(l) {
     <td>${l.analysis_source ? (l.budget_amount != null ? money(l.budget_amount, l.budget_currency || "?") : unknown(null)) : `<span class="muted">not analyzed</span>`}</td>
     <td>${l.analysis_source ? (l.blocker_type ? esc(blockerLabel[l.blocker_type]) : unknown(null)) : `<span class="muted">not analyzed</span>`}</td>
     <td>${esc(l.contact_permission)}</td>
-    <td>${l.missing_fields.map((f) => `<span class="flag">${esc(f)}</span>`).join(" ")}</td>
+    <td>${l.missing_fields.map((f) => `<span class="flag">${esc(sentence(f))}</span>`).join(" ")}</td>
   </tr>
   <tr class="note-row" data-note="${esc(l.id)}"><td colspan="7"><span class="muted small">Original note:</span> <span class="quote">${unknown(l.source_note)}</span>
     ${l.analysis_source ? `<div class="evidence-inline">${Object.entries(l.evidence).map(([k, q]) => `<span class="ev"><b>${esc(sentence(k))}</b> “${esc(q)}”</span>`).join("")}
@@ -210,8 +213,10 @@ function leadRow(l) {
 
 $("#analyze-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
   const leads = await api.leads();
-  const bar = $("#progress-bar"); $("#progress").hidden = false;
+  const bar = $("#progress-bar"); $("#progress").hidden = false; $("#progress").setAttribute("aria-valuenow", "0");
   let done = 0, failed = 0;
+  const controls = [$("#file"), $("#sample-btn"), $("#full-btn"), $("#import-btn")];
+  const previous = controls.map(c => c.disabled); controls.forEach(c => c.disabled = true);
   for (const l of leads) {
     $("#import-status").textContent = `Analyzing ${done + 1} of ${leads.length}: ${l.name || l.email}…`;
     try {
@@ -220,11 +225,12 @@ $("#analyze-btn").addEventListener("click", (ev) => busy(ev.target, async () => 
       if (row) { const tmp = document.createElement("tbody"); tmp.innerHTML = leadRow(res.lead);
         row.nextElementSibling.replaceWith(tmp.children[1]); row.replaceWith(tmp.children[0]); }
     } catch (e) { failed++; }
-    done++; bar.style.width = `${(done / leads.length) * 100}%`;
+    done++; $("#progress").setAttribute("aria-valuenow", String(Math.round(done / leads.length * 100))); bar.style.width = `${(done / leads.length) * 100}%`;
   }
   $("#import-status").textContent = `Analyzed ${done - failed} of ${leads.length}${failed ? `, ${failed} failed` : ""}. See Recovered opportunities.`;
-  setTimeout(() => ($("#progress").hidden = true), 800);
-  toast(failed ? `Analysis finished, ${failed} failed` : "Analysis complete", failed ? "error" : "ok");
+  controls.forEach((c,i) => c.disabled = previous[i]);
+  $("#progress").hidden = true;
+  toast(failed ? `Analysis finished, ${failed} failed. Select Analyze notes to retry` : "Analysis complete", failed ? "error" : "ok");
 }));
 
 // ---------------------------------------------------------------- 3. opportunities
@@ -232,18 +238,18 @@ let oppData = [], selectedOpp = null, sortKey = "status", sortDir = 1, statusFil
 const segInd = liquidIndicator($("#status-seg"));
 $("#status-seg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  $("#status-seg").querySelectorAll("button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  $("#status-seg").querySelectorAll("button").forEach((x) => (x.classList.toggle("active", x === b), x.setAttribute("aria-pressed", String(x === b))));
   segInd.moveTo(b); statusFilter = b.dataset.v; renderOppTable(true);
 });
 const statusOrder = { review_ready: 0, dormant: 1, approved: 2, dismissed: 3 };
 
 async function loadOpportunities() {
+  busyRegion($("#opp-table"), true);
   requestAnimationFrame(() => segInd.moveTo($("#status-seg .active"), { jump: true }));
-  const tbl = $("#opp-table");
-  if (!oppData.length) { tbl.innerHTML = SKELETON.oppTable(); busyRegion(tbl, true); }
+  if (!oppData.length) $("#opp-table").innerHTML = `<div class="skeleton">Loading…</div>`;
   try { oppData = await api.opportunities(); renderOppTable(true); renderDetail(); }
-  catch (e) { tbl.innerHTML = errorBox(e); }
-  finally { busyRegion(tbl, false); }
+  catch (e) { $("#opp-table").innerHTML = errorBox(e); }
+  finally { busyRegion($("#opp-table"), false); }
 }
 
 const sorters = {
@@ -259,36 +265,36 @@ function renderOppTable(animate = false) {
   const rows = oppData.filter((x) => !filter || x.opportunity.status === filter)
     .sort((a, b) => (sorters[sortKey](a) > sorters[sortKey](b) ? 1 : -1) * sortDir);
   if (!oppData.length) {
-    $("#opp-table").innerHTML = `<div class="empty"><strong>No opportunities yet.</strong><p class="muted">Import and analyze the legacy file, then trigger an event on the Demo events screen.</p></div>`;
+    $("#opp-table").innerHTML = `<div class="empty"><strong>No opportunities yet.</strong><p class="muted">Restore a CRM file and analyze the notes to find matches.</p><a class="btn" href="#import">Open legacy import</a></div>`;
     return;
   }
-  const th = (k, label) => `<th class="sortable" ${sortKey === k ? `aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" class="th-sort ui-dim ui-focus" data-sort="${k}">${label}<span class="sort-mark" aria-hidden="true">${sortKey === k ? (sortDir > 0 ? "▲" : "▼") : ""}</span></button></th>`;
+  const th = (k, label) => `<th class="sortable" data-sort="${k}" aria-sort="${sortKey === k ? (sortDir > 0 ? "ascending" : "descending") : "none"}"><button class="text-action">${label}${sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
   $("#opp-table").innerHTML = `<table class="table clickable"><thead><tr>${th("buyer", "Buyer")}${th("vehicle", "Vehicle")}${th("blocker", "Previous obstacle")}
     <th>Current change</th>${th("price", "Price")}${th("status", "Status")}</tr></thead><tbody>
-    ${rows.map((x) => `<tr data-id="${esc(x.opportunity.id)}" tabindex="0" class="${x.opportunity.id === selectedOpp ? "selected" : ""}" ${x.opportunity.id === selectedOpp ? `aria-current="true"` : ""} aria-label="${esc(x.lead.name || x.lead.email)}, ${esc(x.vehicle.make)} ${esc(x.vehicle.model)}, ${esc(sentence(x.opportunity.status))}">
-      <td><strong>${esc(x.lead.name || x.lead.email)}</strong><div class="muted small">${esc(x.lead.country || "")}</div></td>
+    ${rows.map((x) => `<tr data-id="${esc(x.opportunity.id)}" class="${x.opportunity.id === selectedOpp ? "selected" : ""}">
+      <td><button class="text-action">${esc(x.lead.name || x.lead.email)}</button><div class="muted small">${esc(x.lead.country || "")}</div></td>
       <td><div class="veh-cell">${vehicleImg(x.vehicle, "thumb")}<div><div class="make">${esc(x.vehicle.make)}</div><div class="model">${esc(x.vehicle.model)}</div></div></div></td>
       <td>${x.opportunity.previous_blocker ? esc(blockerLabel[x.opportunity.previous_blocker]) : unknown(null)}</td>
       <td class="small">${esc(x.opportunity.change)}</td>
       <td>${money(x.vehicle.price_cad)}${x.opportunity.reference_currency && x.opportunity.reference_currency !== "CAD"
         ? `<div class="muted small">≈ ${money(x.opportunity.reference_price, x.opportunity.reference_currency)}</div>` : ""}</td>
       <td>${statusPill(x.opportunity.status)}</td></tr>`).join("")}</tbody></table>
-    ${rows.length ? "" : `<p class="muted">No opportunities with this status</p>`}`;
+    ${rows.length ? "" : `<p class="muted">No opportunities with this status. <button class="text-action" onclick="document.querySelector('#status-seg [data-v=\"\"]').click()">Clear status filter</button></p>`}`;
   if (animate) enterAll(document.querySelectorAll("#opp-table tbody tr"), { y: 6, blur: 4, stagger: 28 });
-  document.querySelectorAll("#opp-table .th-sort").forEach((h) => h.addEventListener("click", () => {
+  document.querySelectorAll("#opp-table th.sortable").forEach((h) => h.addEventListener("click", () => {
     sortDir = sortKey === h.dataset.sort ? -sortDir : 1; sortKey = h.dataset.sort; renderOppTable();
-    $(`#opp-table .th-sort[data-sort="${sortKey}"]`)?.focus();
   }));
-  const pick = (r) => { selectedOpp = r.dataset.id; renderOppTable(); renderDetail(); $(`#opp-table tr[data-id="${CSS.escape(selectedOpp)}"]`)?.focus(); };
-  document.querySelectorAll("#opp-table tr[data-id]").forEach((r) => {
-    r.addEventListener("click", () => pick(r));
-    r.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(r); }
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (e.key === "ArrowDown" ? r.nextElementSibling : r.previousElementSibling)?.focus(); }
-    });
-  });
+  document.querySelectorAll("#opp-table tr[data-id]").forEach((r) => r.addEventListener("click", () => {
+    selectedOpp = r.dataset.id; renderOppTable(); renderDetail().then(() => { const heading = $("#opp-detail h2"); heading.tabIndex = -1; heading.focus(); });
+  }));
 }
 
+function economics(l, v, o) {
+  const price = l.budget_currency === "CAD" ? v.price_cad : o.reference_currency === l.budget_currency ? o.reference_price : null;
+  if (price == null || l.budget_amount == null || !l.budget_currency) return `<div class="economic-card"><h3>Budget comparison unavailable</h3><p>A quoted budget and a price in the same currency are required. Check the evidence below.</p></div>`;
+  const gap = l.budget_amount - price;
+  return `<div class="economic-card"><h3>Current budget fit</h3><dl><div><dt>Buyer budget</dt><dd>${money(l.budget_amount, l.budget_currency)}</dd></div><div><dt>Current reference price</dt><dd>${money(price,l.budget_currency)}</dd></div><div><dt>${gap >= 0 ? "Within budget by" : "Above budget by"}</dt><dd>${money(Math.abs(gap),l.budget_currency)}</dd></div></dl><meter aria-label="Current reference price relative to budget" min="0" max="${Math.max(price,l.budget_amount,1)}" value="${price}"></meter><p class="small">Calculated from the backend budget and current reference price. Reference conversion excludes import and landed costs. A historical price is not provided.</p></div>`;
+}
 let shownDetail;
 async function renderDetail() {
   const x = oppData.find((o) => o.opportunity.id === selectedOpp);
@@ -298,37 +304,59 @@ async function renderDetail() {
   if (!x) { el.innerHTML = `<p class="muted">Select an opportunity to see the evidence</p>`; return; }
   const { opportunity: o, lead: l, vehicle: v, task: t } = x;
   const html = `
-    ${vehicleImg(v, "hero")}
-    <div class="detail-head"><div><h2>${esc(l.name || l.email)}</h2><dl class="meta"><div><dt>Lead</dt><dd>${esc(l.id)}</dd></div><div><dt>Inquiry</dt><dd>${unknown(l.inquiry_date)}</dd></div><div><dt>Consent</dt><dd>${esc(l.contact_permission)}</dd></div></dl></div>${statusPill(o.status)}</div>
-    <h3>What changed</h3><p>${esc(o.change)}</p>
+    <span class="eyebrow">Opportunity case file · ${esc(o.id)}</span>${vehicleImg(v, "hero")}
+    <div class="detail-head"><div><h2>${esc(l.name || l.email)}</h2><div class="muted small">${esc(l.id)} · inquiry ${unknown(l.inquiry_date)} · consent ${esc(l.contact_permission)}</div></div>${statusPill(o.status)}</div>
+    <section class="case-facts"><h3>Why the deal stalled</h3><p>${unknown(blockerLabel[o.previous_blocker] || o.previous_blocker)}</p><h3>Buyer budget</h3><p>${money(l.budget_amount, l.budget_currency || "?")}</p><h3>Current asking price</h3><p>${money(v.price_cad)}</p></section><h3>What changed</h3><p>${esc(o.change)}</p>${economics(l, v, o)}
     <h3>Why it matches</h3><p>${esc(o.match_reason)}</p>
     <h3>Evidence from the original note</h3>
-    ${Object.keys(o.evidence).length ? Object.entries(o.evidence).map(([k, q]) => `<blockquote><span class="ev-k">${esc(k)}</span>“${esc(q)}”</blockquote>`).join("") : `<p class="muted">No quoted evidence</p>`}
-    <h3>Still to check</h3><ul class="blockers">${o.remaining_blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
-    <h3>Vehicle</h3><p>${esc(v.make)} ${esc(v.model)}, ${money(v.price_cad)}${o.reference_currency && o.reference_currency !== "CAD" ? ` (≈ ${money(o.reference_price, o.reference_currency)} reference, not landed cost)` : ""}</p>
-    ${t ? `<h3>Sales task</h3><div class="task"><p>${esc(t.action)}</p><div class="muted small">Task ${esc(t.status)}${t.outreach ? `, outreach ${esc(t.outreach.replaceAll("_", " "))}` : ""}</div></div>` : ""}
+    ${Object.keys(o.evidence).length ? Object.entries(o.evidence).map(([k, q]) => `<blockquote><span class="ev-k">${esc(sentence(k))}</span>“${esc(q)}”</blockquote>`).join("") : `<p class="muted">No quoted evidence</p>`}
+    <h3>Still to check</h3><ul class="blockers">${o.remaining_blockers.length ? "" : "<li>No remaining blockers reported by the matching service.</li>"}${o.remaining_blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
+    <h3>Vehicle</h3><p>${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}${o.reference_currency && o.reference_currency !== "CAD" ? ` (≈ ${money(o.reference_price, o.reference_currency)} reference, not landed cost)` : ""}</p>
+    ${t ? `<h3>Sales task</h3><div class="task"><p>${esc(t.action)}</p><div class="muted small">Task ${esc(t.status)}${t.outreach ? ` · outreach: ${esc(t.outreach.replaceAll("_", " "))}` : ""}</div></div>` : ""}
     ${o.status === "review_ready" ? `<h3>Draft follow-up <span class="muted small">(simulated, never sent)</span></h3><pre class="draft">${esc(o.draft_message)}</pre>` : ""}
-    <div class="actions">
-      ${t && t.status === "open" && o.status === "review_ready" ? `<button class="btn primary ui-press ui-focus" id="approve-btn">Approve task</button>` : ""}
-      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost ui-press ui-press--on-dark ui-focus" id="dismiss-btn">Dismiss</button>` : ""}
+    <div class="approval-note"><strong>Review before approval</strong><p>Approval records a simulated sales task. No message is sent. ${l.contact_permission === "permitted" ? "Contact is permitted; simulated outreach can be queued." : "Contact permission is not confirmed; outreach will not be queued."}</p></div><div class="actions">
+      ${t && t.status === "open" && o.status === "review_ready" ? `<button class="btn primary" id="approve-btn">Approve simulated task</button>` : ""}
+      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost" id="dismiss-btn">Dismiss</button>` : ""}
     </div>`;
   if (changed) await swapContent(el, html); else el.innerHTML = html;   // blur swap between opportunities
   if (shownDetail !== key) return;
   $("#approve-btn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    if (!confirm("Approve this simulated sales task? No message will be sent. Outreach is queued only when contact is permitted.")) return;
     const r = await api.approveTask(t.id);
     toast(r.task.outreach === "simulated_queued" ? "Approved. Follow-up queued (simulation only, nothing sent)." : "Approved. No outreach queued: consent not confirmed.", "ok");
     await loadOpportunities();
   }));
   $("#dismiss-btn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    if (!confirm("Dismiss this opportunity from review?")) return;
     await api.dismiss(o.id); toast("Dismissed"); await loadOpportunities();
   }));
 }
 
 // ---------------------------------------------------------------- 4. demo events
 let catalogLoaded = false;
+let inventory = [], currentRate;
+function previewFx() {
+  const vehicle = inventory.find(v => v.id === $("#fx-vehicle").value);
+  const proposed = Number($("#fx-rate").value);
+  $("#fx-out").textContent = proposed.toFixed(2);
+  $("#fx-rate").setAttribute("aria-valuetext", `${proposed.toFixed(2)} CAD per USD`);
+  if (!vehicle || !currentRate) { $("#fx-preview").textContent = "Select a vehicle to compare reference prices."; return; }
+  const before = vehicle.price_cad / currentRate, after = vehicle.price_cad / proposed;
+  $("#fx-preview").innerHTML = `<span class="small">${esc(vehicle.make)} ${esc(vehicle.model)} · ${money(vehicle.price_cad)}</span><span class="fx-comparison"><span><small>Applied · ${currentRate.toFixed(2)}</small><strong>${money(before,"USD")}</strong></span><span aria-hidden="true">→</span><span><small>Preview · ${proposed.toFixed(2)}</small><strong>${money(after,"USD")}</strong></span></span><span class="small">${money(Math.abs(after-before),"USD")} ${after > before ? "higher" : after < before ? "lower" : "difference"}. Preview only; apply the rate to re-check leads.</span>`;
+}
+function syncPrice() {
+  const v = inventory.find(v => v.id === $("#price-vehicle").value);
+  $("#price-current").textContent = v ? `Current asking price: ${money(v.price_cad)}` : "No available vehicles. Add an arrival first.";
+  $("#price-new").value = v?.price_cad ?? "";
+  $("#price-form button").disabled = !v;
+}
+$("#price-vehicle").addEventListener("change", syncPrice);
+$("#fx-vehicle").addEventListener("change", previewFx);
+$("#fx-rate").addEventListener("input", previewFx);
 async function loadDemo() {
-  const invBox = $("#inventory");
-  if (!invBox.querySelector(".vcard")) { invBox.innerHTML = SKELETON.inventory(); busyRegion(invBox, true); }
+  busyRegion($("#inventory"), true);
+  document.querySelectorAll("#screen-demo form button").forEach(b => b.disabled = true);
+  $("#inventory").innerHTML = loading("Loading inventory and applied rate");
   try {
     const [inv, dash] = await Promise.all([api.inventory(), api.dashboard()]);
     if (!catalogLoaded) {
@@ -337,28 +365,36 @@ async function loadDemo() {
       catalogLoaded = true;
     }
     const prev = $("#price-vehicle").value;
-    $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} (${money(v.price_cad)})</option>`).join("");
-    $("#price-vehicle").value = prev || "veh-002";
+    $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}</option>`).join("");
+    if (inv.some(v => v.available && v.id === prev)) $("#price-vehicle").value = prev;
+    inventory = inv; currentRate = dash.fx_cad_per_usd;
+    const fxVehicle = $("#fx-vehicle").value;
+    $("#fx-vehicle").innerHTML = inv.map(v => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)}</option>`).join("");
+    if (inv.some(v => v.id === fxVehicle)) $("#fx-vehicle").value = fxVehicle;
+    syncPrice();
+    if (!$("#arrival-price").value) $("#arrival-price").value = inv.find(v => v.make === "Porsche" && v.model === "911 GT3 RS")?.price_cad ?? "";
     const reservedBefore = $("#arrival-reserved").value;
     $("#arrival-reserved").innerHTML = `<option value="">Add a new vehicle</option>` + inv.filter((v) => v.status === "reserved").map((v) =>
-      `<option value="${esc(v.id)}">${esc(v.year)} ${esc(v.make)} ${esc(v.model)} (${esc(v.id)})</option>`).join("");
+      `<option value="${esc(v.id)}">${esc(v.id)} · ${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</option>`).join("");
     $("#arrival-reserved").value = reservedBefore;
-    $("#fx-rate").value = dash.fx_cad_per_usd; $("#fx-out").textContent = dash.fx_cad_per_usd;
+    $("#fx-rate").min = Math.min(1.2, dash.fx_cad_per_usd); $("#fx-rate").max = Math.max(1.55, dash.fx_cad_per_usd); $("#fx-rate").value = dash.fx_cad_per_usd; $("#fx-out").textContent = dash.fx_cad_per_usd;
+    previewFx();
     $("#fx-rate").dispatchEvent(new Event("sync"));
-    const firstInv = !!invBox.querySelector(".sk-block");
-    $("#inventory").innerHTML = `<div class="inv-grid">${inv.map((v) => {
+    const firstInv = !$("#inventory .vcard");
+    $("#inventory").innerHTML = `<div class="inv-grid">${inv.length ? "" : `<p>No inventory yet. Add a vehicle arrival to begin.</p>`}${inv.map((v) => {
       const status = v.status || (v.available ? "available" : "sold");
       const pillClass = status === "available" ? "review_ready" : status === "reserved" ? "dormant" : "dismissed";
       return `<article class="vcard ${status === "available" ? "" : esc(status)}">
       ${vehicleImg(v, "card")}
-      <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
+      <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} · ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
         <div class="vcard-meta"><div class="vcard-price">${money(v.price_cad)}<small>≈ ${money(v.price_cad / dash.fx_cad_per_usd, "USD")}</small></div>
           <span class="pill ${pillClass}">${esc(status)}</span></div>
         <div class="vcard-foot"><span class="mono">${esc(v.id)}</span><span>Updated ${esc(v.updated_at.slice(0, 10))}</span></div></div></article>`;
     }).join("")}</div>`;
+    $("#arrival-form button").disabled = false; $("#fx-form button").disabled = false;
     if (firstInv) enterAll(document.querySelectorAll("#inventory .vcard"), { y: 14, stagger: 40, delay: 80 });
-  } catch (e) { invBox.innerHTML = errorBox(e); }
-  finally { busyRegion(invBox, false); }
+  } catch (e) { $("#inventory").innerHTML = errorBox(e); }
+  finally { busyRegion($("#inventory"), false); }
 }
 
 async function fire(btn, event) {
@@ -369,26 +405,30 @@ async function fire(btn, event) {
       box.innerHTML = `<h2>Replay ignored</h2><p>${esc(r.message)} No duplicate opportunities or tasks were created.</p>`;
     } else {
       box.innerHTML = `<h2>Result</h2><p>${esc(r.message)}</p>${r.changed.length ? `<ul class="changed">${r.changed.map((o) =>
-        `<li>${statusPill(o.status)}<span>Lead ${esc(o.lead_id)}: ${esc(o.change)}</span><a class="ui-link ui-focus" href="#opportunities" data-open="${esc(o.id)}">Open opportunity</a></li>`).join("")}</ul>` : ""}`;
+        `<li>${statusPill(o.status)} lead ${esc(o.lead_id)} · ${esc(o.change)} <a href="#opportunities" data-open="${esc(o.id)}">Open →</a></li>`).join("")}</ul>` : ""}`;
       box.querySelectorAll("[data-open]").forEach((a) => a.addEventListener("click", () => (selectedOpp = a.dataset.open)));
     }
     box.getAnimations().forEach((a) => a.cancel()); enter(box, { y: wasHidden ? 10 : 4 });
     toast(r.message, r.duplicate ? "" : "ok");
-    loadDemo();
+    await loadDemo();
   });
 }
 
+$("#arrival-reserved").addEventListener("change", () => {
+ const v = inventory.find(v => v.id === $("#arrival-reserved").value);
+ if (v) {$("#arrival-model").value = `${v.make}|${v.model}`; $("#arrival-price").value = v.price_cad;}
+});
 $("#arrival-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const [make, model] = $("#arrival-model").value.split("|");
-  const id = $("#arrival-id").value.trim();
+  const id = $("#arrival-id").value.trim() || `evt-arrival-${Date.now()}`;
   const reservedId = $("#arrival-reserved").value;
   fire(e.submitter, { id, type: "inventory.added", vehicle_id: reservedId || (id ? `veh-${id}` : null),
     vehicle: { make, model, price_cad: Number($("#arrival-price").value) } });
 });
 $("#price-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  fire(e.submitter, { id: $("#price-id").value.trim(), type: "vehicle.price_changed", vehicle_id: $("#price-vehicle").value, new_value: $("#price-new").value });
+  fire(e.submitter, { id: $("#price-id").value.trim() || `evt-price-${Date.now()}`, type: "vehicle.price_changed", vehicle_id: $("#price-vehicle").value, new_value: $("#price-new").value });
 });
 $("#fx-rate").addEventListener("input", (e) => ($("#fx-out").textContent = e.target.value));
 $("#fx-form").addEventListener("submit", (e) => {
@@ -407,10 +447,10 @@ const palette = commandPalette(() => [
   { label: "Overview", hint: "Go to", icon: ICON("M4 13h6V4H4zM14 20h6v-9h-6zM14 4h6v3h-6zM4 20h6v-3H4z"), run: go("overview") },
   { label: "Legacy import", hint: "Go to", icon: ICON("M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"), run: go("import") },
   { label: "Recovered opportunities", hint: "Go to", icon: ICON("M4 17l5-5 4 4 7-8M14 8h6v6"), run: go("opportunities") },
-  { label: "Demo events", hint: "Go to", icon: ICON("M13 3L5 13h6l-1 8 8-10h-6z"), run: go("demo") },
-  { label: "Use 10-row sample", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"),
+  { label: "Market simulator", hint: "Go to", icon: ICON("M13 3L5 13h6l-1 8 8-10h-6z"), run: go("demo") },
+  { label: "Load sample CSV", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"),
     run: () => { location.hash = "import"; setTimeout(() => $("#sample-btn").click(), 160); } },
-  { label: "Use full 100-row dataset", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"),
+  { label: "Load full demo CSV", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"),
     run: () => { location.hash = "import"; setTimeout(() => $("#full-btn").click(), 160); } },
   { label: "Import loaded file", keywords: "upload csv", icon: ICON("M12 15V4M7.5 8.5L12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"),
     run: () => { location.hash = "import"; setTimeout(() => ($("#import-btn").disabled ? toast("Load a CSV first") : $("#import-btn").click()), 160); } },
@@ -424,9 +464,8 @@ const palette = commandPalette(() => [
 $("#cmdk-btn").addEventListener("click", () => palette.show());
 
 // ---------------------------------------------------------------- start
-BetterUI.init(document);   // press, bloom and keyboard-press feedback for .ui-press / .ui-dim
 api.health().then((h) => {
-  $("#ai-badge").hidden = !h.ai_enabled;
-  $("#ai-badge").textContent = "AI extraction on"; $("#ai-badge").className = "badge ok";
+  $("#ai-badge").hidden = false;
+  $("#ai-badge").textContent = h.ai_enabled ? "AI extraction on" : "Rule-based extraction"; $("#ai-badge").className = "badge";
 }).catch((e) => toast(e.message, "error"));
 route();
