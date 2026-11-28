@@ -64,6 +64,30 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void charactersAfterClosedQuotedFieldAreRejected() {
+        ApiException error = assertThrows(ApiException.class,
+            () -> svc.importCsv(String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+                "lead-1,Person,person@example.com,USA,Porsche,\"note\"extra,2026-01-01,permitted")));
+        assertTrue(error.getMessage().contains("after a quoted field"));
+    }
+
+    @Test
+    public void duplicateHeaderColumnsAreRejected() {
+        String csv = "lead_id,name,email,country,vehicle_interest,notes,inquiry_date,contact_permission,lead_id\n"
+            + "lead-001,Michael,michael@example.com,USA,Porsche,,2026-01-01,permitted,extra";
+        ApiException error = assertThrows(ApiException.class, () -> svc.importCsv(csv));
+        assertTrue(error.getMessage().contains("duplicate column"));
+    }
+
+    @Test
+    public void unexpectedQuotesInUnquotedFieldsAreRejected() {
+        ApiException error = assertThrows(ApiException.class,
+            () -> svc.importCsv(String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+                "lead-1,Mi\"chael,michael@example.com,USA,Porsche,,2026-01-01,permitted")));
+        assertTrue(error.getMessage().contains("unexpected quote"));
+    }
+
+    @Test
     public void confirmedDuplicateDoesNotCreateTwoCustomers() {
         assertTrue(store.listLeads().isEmpty());
         ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));

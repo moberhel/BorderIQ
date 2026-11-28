@@ -46,7 +46,11 @@ public final class LegacyImporter {
         // Header: match columns by name so column order does not matter.
         List<String> header = rows.get(0).stream().map(h -> h.trim().toLowerCase(Locale.ROOT)).toList();
         Map<String, Integer> col = new HashMap<>();
-        for (int i = 0; i < header.size(); i++) col.put(header.get(i), i);
+        for (int i = 0; i < header.size(); i++) {
+            if (col.put(header.get(i), i) != null) {
+                throw new ApiException(400, "The header contains duplicate column \"" + header.get(i) + "\".");
+            }
+        }
         List<String> missing = COLUMNS.stream().filter(c -> !col.containsKey(c)).toList();
         if (missing.size() > 0) {
             throw new ApiException(400, "The header is missing column(s): " + String.join(", ", missing)
