@@ -70,7 +70,7 @@
           <p class="muted">Upload an old CRM export. We validate, merge duplicates and keep every original note.</p>
         </div>
       </div>
-      <ol class="steps" aria-label="Restoration workflow"><li><b>01</b> Choose a CSV</li><li><b>02</b> Restore records</li><li><b>03</b> Analyze notes</li></ol><div class="card">
+      <ol class="steps" id="import-steps" aria-label="Restoration workflow"><li aria-current="step"><b aria-hidden="true">01</b> Choose a CSV<span class="sr-only"></span></li><li><b aria-hidden="true">02</b> Restore records<span class="sr-only"></span></li><li><b aria-hidden="true">03</b> Analyze notes<span class="sr-only"></span></li></ol><div class="card">
         <div class="upload-row">
           <label class="drop" id="drop">
             <input name="legacy_csv" aria-describedby="csv-help file-error" type="file" id="file" accept=".csv,text/csv" class="file-input">
@@ -80,13 +80,16 @@
           <button class="btn ghost" id="sample-btn">Load sample CSV</button>
           <button class="btn ghost" id="full-btn">Load full demo CSV</button>
         </div>
-        <p id="drop-status" role="status" class="muted small"></p><div id="file-error" role="alert"></div><div id="preview"></div>
-        <div class="actions">
-          <button class="btn primary" id="import-btn" disabled>Restore records</button>
-          <button class="btn" id="analyze-btn" disabled>Analyze notes</button>
-          <span class="muted small" role="status" id="import-status"></span>
+        <p id="drop-status" role="status" class="muted small"></p><div id="file-error" role="alert"></div>
+        <div class="next-step" id="next-step" data-next="choose">
+          <div class="actions">
+            <button class="btn" id="import-btn" aria-describedby="import-status" disabled>Restore records</button>
+            <button class="btn" id="analyze-btn" aria-describedby="import-status" disabled>Analyze notes</button>
+          </div>
+          <p class="flow-hint" role="status" id="import-status">Choose a CSV or load a sample to begin.</p>
+          <div class="progress" id="progress" role="progressbar" aria-label="Note analysis progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="bar" id="progress-bar"></div></div>
         </div>
-        <div class="progress" id="progress" role="progressbar" aria-label="Note analysis progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="bar" id="progress-bar"></div></div>
+        <div id="preview"></div>
       </div>
       <div id="import-result"></div>
     </section>
@@ -107,7 +110,7 @@
         </div>
       </div>
       <div class="split">
-        <div class="card table-card"><p class="table-hint">Review a buyer to open their case file. Wide tables can be scrolled horizontally.</p><div id="opp-table"></div></div>
+        <div class="card table-card"><p class="table-hint">Review a buyer to open their case file. Wide tables can be scrolled horizontally.</p><div id="opp-table"></div><div id="opp-pager"></div></div>
         <aside class="card detail" id="opp-detail" aria-label="Opportunity investigation"><p class="muted">Select an opportunity to see the evidence</p></aside>
       </div>
     </section>
@@ -116,7 +119,7 @@
     <section id="screen-demo" class="screen" hidden>
       <div class="screen-head">
         <div>
-          <span class="eyebrow">Market simulator</span><h1>Simulate market changes</h1>
+          <span class="eyebrow">Demo Events</span><h1>Simulate market changes</h1>
           <p class="muted">Simulate what happens in the dealership. BorderIQ re-checks every analyzed lead on its own; nobody edits a lead's status by hand.</p>
         </div>
       </div>
@@ -150,7 +153,7 @@
       <div class="card" id="event-result" role="status" hidden></div>
       <div class="card">
         <h2>Current inventory</h2>
-        <p class="muted small">Reference USD prices use the applied rate from the backend.</p><div id="inventory"></div>
+        <p class="muted small">Reference USD prices use the applied rate from the backend.</p><div id="inventory"></div><div id="inventory-pager"></div>
       </div>
     </section>
   </main>

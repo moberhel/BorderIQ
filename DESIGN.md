@@ -192,3 +192,30 @@ state changes stay.
 | "Synthetic demo data" badge on every screen | Top bar | Honest labelling of fixture data in a pitch demo | Product |
 | Vehicle render in every card | Inventory, tables | Slots for dealer photos the user will supply | `vehicles.js` |
 | Liquid stretch and blur swaps | `motion.js` | Explicitly requested by the product owner | Conversation, 2026-11-28 |
+
+## Long lists and the import flow
+
+Added with the pagination change. Values are referenced by role from `frontend/styles.css` `:root`
+(the current token source); none are new.
+
+- **Pagination.** Any list that can exceed a screen shows one page at a time: restored customers
+  (5 per page by default, a customer is two table rows), opportunities (10) and inventory cards (8).
+  The pager sits under the list inside its card: range text ("Showing 1–10 of 73 opportunities"),
+  a rows-per-page select, then at most seven page slots (`1 2 3 4 5 … 8`, `1 … 4 5 6 … 8`,
+  `1 … 4 5 6 7 8`) so the control never changes width while paging. It is hidden when everything fits
+  on the smallest page. Below 700px the numbers collapse to `‹ 3 of 8 ›`.
+- **Page state.** Each list keeps its own page and size across re-renders and navigation. Changing
+  a filter or sort returns to page 1. Arriving through an "Open" link jumps to the page that holds
+  the selected row. Rows on other pages still update while a long task runs (note analysis).
+- **Focus and scroll.** After paging, focus stays on the control that was used (or on the current
+  page when Previous/Next runs out). If the list's top is above the viewport, it scrolls back into view.
+- **Components.** Page button 40×40, radius `--radius-ctl`, current page on `--surface-3` with a
+  `--control-border` outline and `aria-current="page"`. Select 40 tall. The pager is a `nav` with a
+  label and a `role="status"` range.
+- **Short reference lists** (rows to correct, duplicates) do not paginate: they scroll inside their
+  card (max 18rem, sticky header, focusable region).
+- **Import flow.** Steps are `Choose a CSV → Restore records → Analyze notes`. The next step gets
+  `aria-current="step"`, the primary button and an `--accent` bordered panel with a one-line hint; done
+  steps show a check. The panel turns `--positive` when analysis finishes and its hint links to
+  Recovered opportunities. After restoring, focus moves to Analyze notes instead of the report, and the raw
+  CSV preview collapses.

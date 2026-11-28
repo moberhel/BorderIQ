@@ -1116,5 +1116,56 @@ kbd {
 .veh-cell .make {white-space:nowrap}
 
 .dragging-file .drop {border-color:var(--accent);background:var(--accent-soft)}
-.drop[data-state=loaded] {border-style:solid;border-color:var(--positive)}
+.drop[data-state=loaded] {border-style:solid;border-color:var(--control-border)}
 .drop[data-state=reject] {border-color:var(--danger)}
+
+/* ---- Import flow: the next step is always obvious ---- */
+.sr-only {position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.steps li {display:flex;align-items:center;gap:.4rem}
+.steps li[aria-current=step] {color:var(--text);font-weight:600}
+.steps li[data-done] b {color:var(--positive)}
+.next-step {margin-block-start:1.5rem;padding:1rem 1.25rem;border:1px solid var(--line);border-radius:var(--radius-ctl);background:var(--bg)}
+.next-step .actions {margin:0}
+.next-step[data-next=restore],.next-step[data-next=analyze] {border-color:var(--accent);background:var(--accent-soft)}
+.flow-hint {margin:.75rem 0 0;font-size:.875rem;line-height:1.5;color:var(--text-2);max-inline-size:65ch}
+.flow-hint a {color:var(--text);font-weight:500;text-underline-offset:3px;text-decoration-color:var(--accent)}
+.next-step .progress {margin-block-start:.75rem}
+.preview summary {display:flex;align-items:center;gap:.3em;min-block-size:44px;cursor:pointer;font-size:.8125rem;color:var(--text-2)}
+.preview[open] summary {margin-block-end:.5rem}
+/* A loaded file needs a one-line drop zone, not a poster */
+.drop {padding-block:1.5rem}
+.drop[data-state=loaded] {padding-block:1rem}
+.drop[data-state=loaded] .upload-symbol,.drop[data-state=loaded] #csv-help {display:none}
+
+/* ---- Pagination: long lists show one page at a time ---- */
+.pager {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--line)}
+.pager-range {margin:0 auto 0 0;font-size:.8125rem;color:var(--text-2)}
+.pager-size {display:flex;align-items:center;gap:.5rem;margin:0;font-weight:400;color:var(--muted)}
+.pager-size select {inline-size:auto;min-block-size:40px;margin:0;padding:.4rem .6rem;font-size:.8125rem}
+.pager-nav {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
+.pager-btn {min-inline-size:40px;min-block-size:40px;padding:0 .5rem;border:1px solid transparent;border-radius:var(--radius-ctl);background:transparent;color:var(--text-2);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.pager-btn:hover:not(:disabled) {background:var(--surface-2);color:var(--text)}
+.pager-btn[aria-current=page] {background:var(--surface-3);border-color:var(--control-border);color:var(--text)}
+.pager-btn:disabled {opacity:.4}
+.pager-gap {min-inline-size:1.5rem;text-align:center;color:var(--muted)}
+#restored-pager,#opp-pager,#inventory-pager {min-inline-size:0}
+.pager-pos {display:none;padding-inline:.25rem;font-size:.8125rem;color:var(--muted)}
+@media(max-width:700px) {
+  .pager {justify-content:flex-start}
+  .pager-range {flex:1 1 100%}
+  /* on a phone the numbered list collapses to: ‹ 3 of 8 › */
+  .pager-nav {flex-wrap:nowrap}
+  .pager-nav .pager-btn:not([data-go=prev]):not([data-go=next]):not([aria-current=page]),.pager-gap {display:none}
+  .pager-pos {display:inline}
+}
+
+/* Short reference lists stay compact: they scroll inside their card instead of growing the page */
+.table-scroll {max-block-size:18rem;overflow:auto;overscroll-behavior:contain}
+.table-scroll thead th {position:sticky;inset-block-start:0;z-index:1}
+.table-scroll:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+
+/* Analyze notes is the page's main action: bigger than every other button */
+#analyze-btn {min-block-size:60px;padding-inline:2.5rem;font-size:1.0625rem;font-weight:600}
+.comparison-link {display:inline-flex;align-items:center;min-block-size:44px;margin-block-start:.5rem;color:var(--accent);font-weight:500;text-underline-offset:3px}
+.comparison-link:hover {color:var(--accent-hover)}
+@media(max-width:700px) {#analyze-btn {flex:1 1 100%}}
