@@ -56,7 +56,7 @@ public class NoteAnalyzer {
         }
         Analysis a = validate(rules(text, vehicleInterest), text, vehicleInterest);
         a.source = "rules_fallback";
-        a.warning = "No ANTHROPIC_API_KEY set; used the offline rule-based reader.";
+        a.warning = "AI note processing is not enabled; used the offline rule-based reader.";
         return a;
     }
 

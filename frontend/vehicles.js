@@ -6,6 +6,10 @@ const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 const SUVS = ["urus", "cullinan", "g-63", "g63", "cayenne", "bentayga", "range-rover", "escalade", "purosangue", "dbx"];
 function bodyKind(v) { return SUVS.some((s) => slug(v.model).includes(s)) ? "suv" : "coupe"; }
 
+document.addEventListener("error", (event) => {
+  if (event.target instanceof HTMLImageElement && event.target.matches(".vimg img")) event.target.remove();
+}, true);
+
 // A studio shot after hours: graphite backdrop, one overhead spotlight, the car in shadow.
 function silhouette(v) {
   const id = "g" + slug(v.make + v.model);
@@ -39,5 +43,5 @@ function silhouette(v) {
 function vehicleImg(v, size = "thumb") {
   if (!v) return "";
   const src = `img/vehicles/${slug(v.make)}-${slug(v.model)}.jpg`;
-  return `<div class="vimg vimg-${size}">${silhouette(v)}<img src="${src}" alt="${esc(v.make)} ${esc(v.model)}" loading="lazy" onerror="this.remove()"></div>`;
+  return `<div class="vimg vimg-${size}">${silhouette(v)}<img src="${src}" alt="${esc(v.make)} ${esc(v.model)}" loading="lazy"></div>`;
 }

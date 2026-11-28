@@ -9,34 +9,47 @@ All data is synthetic.
 
 ## Run it with Docker
 
-You only need **Docker with Compose**; the image builds the Java backend and includes the frontend.
+You need **Docker with Compose**; the image builds the Java backend and includes the frontend. First create a local `.env` file with unique credentials (it is git-ignored):
 
-```bash
+```powershell
+# In Windows PowerShell, from the repository root:
+$dbPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$apiToken = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+"DB_PASSWORD=$dbPassword`nBORDERIQ_API_TOKEN=$apiToken" | Set-Content -Encoding ascii .env
 docker compose up --build
 ```
 
-Open [http://localhost:8080](http://localhost:8080). Compose starts PostgreSQL, waits for it to be ready, builds the app image (including running the Maven tests), and serves the website and API from the app container. Postgres is also available on `localhost:5432` (user/pass/db = `borderiq`).
+Open [http://localhost:8080](http://localhost:8080). The browser asks for the API token; enter the value from `.env`. Compose starts PostgreSQL, waits for it to be ready, builds the app image (including running the Maven tests), and serves the website and API from the app container. PostgreSQL is private to the Compose network; the app is bound to localhost.
+
+Keep `.env` private and backed up securely; it contains the API token and database password. For an existing database volume, rotate the PostgreSQL role password to match `DB_PASSWORD` before starting the updated app. Do not remove the volume if you need its data.
+
+For production, put the app behind an HTTPS reverse proxy (configure TLS and HSTS there), protect and distribute the bearer token through a secrets manager, and configure an exact `ALLOWED_ORIGIN` only if a separate frontend origin is required. For a separate frontend, configure its API base URL to match that backend origin. This app uses a single shared admin token; it is not a multi-user identity system.
 
 Stop the containers with `Ctrl+C`, or run `docker compose down`. To remove the database volume as well and reset stored data, run `docker compose down -v`.
 
 To rebuild and run in the background, use `docker compose up --build -d`; view app logs with `docker compose logs -f app`.
 
-**Running without Docker?** Install Java 21+ and Maven, build from `backend/` with `mvn package`, then run with an in-memory store (data is lost on restart):
+**Running without Docker?** Install Java 21+ and Maven, build from `backend/` with `mvn package`, set a unique API token, then run with an in-memory store (data is lost on restart):
 
 ```bash
-STORE=memory java -jar target/borderiq.jar            # macOS / Linux
-$env:STORE="memory"; java -jar target/borderiq.jar    # Windows PowerShell
+STORE=memory BORDERIQ_API_TOKEN="$(openssl rand -hex 32)" java -jar target/borderiq.jar  # macOS / Linux
+$env:STORE="memory"; $env:BORDERIQ_API_TOKEN=([guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")); java -jar target/borderiq.jar  # Windows PowerShell
 ```
 
-**Turn on real AI extraction:** set `ANTHROPIC_API_KEY` before starting. Without a key, a rule-based reader runs instead, and the UI shows "AI off · rule fallback" so nobody mistakes it for AI. **Never commit the key.**
+**Turn on real AI extraction:** first confirm you have authority to process these CRM notes with Anthropic and have reviewed the applicable data-processing terms. Then set both `ANTHROPIC_NOTE_PROCESSING_ENABLED=true` and `ANTHROPIC_API_KEY` before starting. The API key alone does not enable note transfer. When analyzing, the UI asks for confirmation that notes and vehicle interests may be sent to Anthropic. Contact permission is separate from permission to process data with an AI provider. Without the explicit opt-in, the rule-based reader runs. **Never commit the key.**
 
 | Env var | Default |
 |---|---|
 | `PORT` | `8080` |
 | `STORE` | `postgres` (or `memory`) |
 | `DATABASE_URL` | `jdbc:postgresql://localhost:5432/borderiq` |
-| `DB_USER` / `DB_PASSWORD` | `borderiq` / `borderiq` |
-| `ANTHROPIC_API_KEY` | not set, so the rule fallback runs |
+| `DB_USER` | `borderiq` |
+| `DB_PASSWORD` | required for PostgreSQL; set a unique value in `.env` |
+| `BORDERIQ_API_TOKEN` | required; at least 32 characters |
+| `ALLOWED_ORIGIN` | unset; set one exact origin only for a separate frontend |
+| `BIND_ADDRESS` | `127.0.0.1` outside Docker; Docker image listens on its container interface |
+| `ANTHROPIC_NOTE_PROCESSING_ENABLED` | `false` |
+| `ANTHROPIC_API_KEY` | not used unless note processing is explicitly enabled |
 | `BORDERIQ_MODEL` | `claude-sonnet-5-5` |
 | `FRONTEND_DIR` | `../frontend` or `./frontend` |
 

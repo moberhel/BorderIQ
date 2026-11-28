@@ -48,6 +48,24 @@ public class AcceptanceTest {
         return store.listOpportunities().stream().filter(o -> o.leadId.equals(leadId)).toList();
     }
 
+    @Test
+    public void apiBearerValidationRejectsMissingWrongAndNonBearerCredentials() {
+        String token = "a".repeat(64);
+        assertTrue(App.validBearer("Bearer " + token, token));
+        assertTrue(App.validBearer("bearer " + token, token));
+        assertFalse(App.validBearer(null, token));
+        assertFalse(App.validBearer("Basic " + token, token));
+        assertFalse(App.validBearer("Bearer " + "b".repeat(64), token));
+        assertFalse(App.validBearer("Bearer ", token));
+    }
+
+    @Test
+    public void invalidJsonErrorsDoNotExposeParserDetails() {
+        ApiException error = assertThrows(ApiException.class, () -> Json.read("{", String.class));
+        assertEquals(400, error.status);
+        assertEquals("Invalid JSON request.", error.getMessage());
+    }
+
     // ---------------------------------------------------------------- import
 
     @Test
