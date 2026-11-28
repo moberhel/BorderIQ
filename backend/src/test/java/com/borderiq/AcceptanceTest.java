@@ -109,6 +109,21 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void mergedLeadIdsRemainAliasesForLaterRows() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Person,shared@example.com,US,,first note,2026-01-01,unknown",
+            "lead-b,Person,shared@example.com,US,,second note,2026-01-02,unknown",
+            "lead-b,Person,updated@example.com,US,,third note,2026-01-03,unknown");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(1, result.leads.size());
+        assertEquals(Integer.valueOf(2), result.summary.get("duplicates_merged"));
+        assertEquals("lead-a", result.leads.get(0).id);
+        assertTrue(result.leads.get(0).mergedFrom.contains("lead-b"));
+        assertTrue(result.leads.get(0).sourceNote.contains("third note"));
+    }
+
+    @Test
     public void starterFixtureContainsTenRows() {
         ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm_sample.csv"));
         assertEquals(Integer.valueOf(10), r.summary.get("total_rows"));
