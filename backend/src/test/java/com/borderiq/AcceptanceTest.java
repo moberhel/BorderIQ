@@ -162,6 +162,49 @@ public class AcceptanceTest {
     }
 
     @Test
+    public void permissionAliasesAndUnknownValuesNormalizeSafely() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-allow,Allow,allow@example.com,US,,,2026-01-01, Allowed ",
+            "lead-deny,Deny,deny@example.com,US,,,2026-01-01,Do Not Contact",
+            "lead-unknown,Unknown,unknown@example.com,US,,,2026-01-01,Not Known");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(0, result.rejected.size());
+        assertEquals("permitted", store.getLead("lead-allow").contactPermission);
+        assertEquals("prohibited", store.getLead("lead-deny").contactPermission);
+        assertEquals("unknown", store.getLead("lead-unknown").contactPermission);
+    }
+
+    @Test
+    public void importerNormalizesFieldsButPreservesNoteTextExactly() {
+        String note = "  Original note with surrounding spaces.  ";
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            " lead-space ,  Person Name  , PERSON@EXAMPLE.COM ,  USA  , Porsche GT3RS ,\"" + note
+                + "\",2026-01-01, permitted ");
+
+        ImportResult result = svc.importCsv(csv);
+        Lead lead = result.leads.get(0);
+
+        assertEquals("lead-space", lead.id);
+        assertEquals("Person Name", lead.name);
+        assertEquals("person@example.com", lead.email);
+        assertEquals("USA", lead.country);
+        assertEquals(note, lead.sourceNote);
+        assertEquals("permitted", lead.contactPermission);
+    }
+
+    @Test
+    public void duplicatePermissionConflictDefaultsToProhibited() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Person,person@example.com,US,,,2026-01-01,permitted",
+            "lead-a,Person,person@example.com,US,,,2026-01-02,prohibited");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals(1, result.leads.size());
+        assertEquals("prohibited", store.getLead("lead-a").contactPermission);
+    }
+
+    @Test
     public void missingBudgetAndUnknownConsentStayUnknown() {
         importAndAnalyzeAll();
         Lead casey = store.getLead("lead-008");

@@ -109,7 +109,8 @@ public final class LegacyImporter {
             incoming.email = email == null ? null : email.toLowerCase(Locale.ROOT);
             incoming.country = cell(cells, col, "country");
             incoming.rawVehicleInterest = cell(cells, col, "vehicle_interest");
-            incoming.sourceNote = cell(cells, col, "notes");
+            String note = cells.get(col.get("notes"));
+            incoming.sourceNote = note.isBlank() ? null : note;
             incoming.inquiryDate = date;
             incoming.contactPermission = permission;
             VehicleCatalog.Canonical v = VehicleCatalog.find(incoming.rawVehicleInterest);
@@ -210,9 +211,10 @@ public final class LegacyImporter {
     static String parsePermission(String s) {
         if (s == null) return "unknown";
         return switch (s.trim().toLowerCase(Locale.ROOT)) {
-            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in" -> "permitted";
-            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out" -> "prohibited";
-            case "unknown", "?" -> "unknown";
+            case "permitted", "yes", "y", "true", "1", "opt-in", "opted in", "allowed", "allow", "consent given", "contact_me" -> "permitted";
+            case "prohibited", "no", "n", "false", "0", "opt-out", "opted out", "blocked", "deny", "denied",
+                 "do not contact", "do-not-contact", "consent denied", "no contact" -> "prohibited";
+            case "", "unknown", "n/a", "na", "not known", "unspecified", "?" -> "unknown";
             default -> null;
         };
     }

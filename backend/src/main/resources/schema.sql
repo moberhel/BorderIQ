@@ -23,12 +23,36 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 
 ALTER TABLE leads DROP CONSTRAINT IF EXISTS leads_contact_permission_check;
-UPDATE leads SET contact_permission = CASE contact_permission
-    WHEN 'yes' THEN 'permitted'
-    WHEN 'no' THEN 'prohibited'
-    ELSE contact_permission
-END
-WHERE contact_permission IN ('yes', 'no');
+UPDATE leads SET contact_permission = CASE LOWER(TRIM(contact_permission))
+WHEN 'yes' THEN 'permitted'
+WHEN 'y' THEN 'permitted'
+WHEN 'true' THEN 'permitted'
+WHEN '1' THEN 'permitted'
+WHEN 'allowed' THEN 'permitted'
+WHEN 'allow' THEN 'permitted'
+WHEN 'opt-in' THEN 'permitted'
+WHEN 'opted in' THEN 'permitted'
+WHEN 'contact_me' THEN 'permitted'
+WHEN 'consent given' THEN 'permitted'
+WHEN 'no' THEN 'prohibited'
+WHEN 'n' THEN 'prohibited'
+WHEN 'false' THEN 'prohibited'
+WHEN '0' THEN 'prohibited'
+WHEN 'blocked' THEN 'prohibited'
+WHEN 'deny' THEN 'prohibited'
+WHEN 'denied' THEN 'prohibited'
+WHEN 'opt-out' THEN 'prohibited'
+WHEN 'opted out' THEN 'prohibited'
+WHEN 'do not contact' THEN 'prohibited'
+WHEN 'do-not-contact' THEN 'prohibited'
+WHEN 'consent denied' THEN 'prohibited'
+WHEN 'no contact' THEN 'prohibited'
+WHEN 'permitted' THEN 'permitted'
+WHEN 'prohibited' THEN 'prohibited'
+WHEN 'unknown' THEN 'unknown'
+WHEN '' THEN 'unknown'
+ELSE 'unknown'
+END;
 ALTER TABLE leads ADD CONSTRAINT leads_contact_permission_check
     CHECK (contact_permission IN ('permitted', 'prohibited', 'unknown'));
 
