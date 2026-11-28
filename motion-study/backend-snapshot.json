@@ -1,0 +1,139 @@
+{
+  "dashboard": {
+    "imported_customers": 10,
+    "analyzed_customers": 10,
+    "review_ready": 2,
+    "approved": 1,
+    "dormant": 6,
+    "open_tasks": 2,
+    "potential_pipeline_cad": 889900.0,
+    "pipeline_label": "Projected, not closed sales. Sum of asking prices for review-ready and approved opportunities.",
+    "fx_cad_per_usd": 1.4,
+    "fx_label": "simulated",
+    "ai_enabled": false,
+    "data_label": "SYNTHETIC DEMO DATA",
+    "recent_activity": [
+      {
+        "at": "2026-11-28T22:35:27.540962Z",
+        "message": "Rep approved task for David Chen (lead-003): follow-up queued (simulation, nothing sent)."
+      },
+      {
+        "at": "2026-11-28T22:35:27.353227Z",
+        "message": "Recovered opportunity: Alex Morgan (lead-005) + Porsche 911 GT3 RS. Task created."
+      },
+      {
+        "at": "2026-11-28T22:35:27.353025Z",
+        "message": "Recovered opportunity: Michael Roberts (lead-001) + Porsche 911 GT3 RS. Task created."
+      },
+      {
+        "at": "2026-11-28T22:35:27.352499Z",
+        "message": "Inventory added: Porsche 911 GT3 RS at CAD $300,000."
+      },
+      {
+        "at": "2026-11-28T22:35:27.320259Z",
+        "message": "Price changed: Ferrari F8 Tributo from CAD $419,900 to CAD $418,900."
+      },
+      {
+        "at": "2026-11-28T22:35:27.287320Z",
+        "message": "Recovered opportunity: David Chen (lead-003) + Lamborghini Urus. Task created."
+      },
+      {
+        "at": "2026-11-28T22:35:27.286431Z",
+        "message": "Simulated FX update: CAD 1.35 -> 1.4 per USD."
+      },
+      {
+        "at": "2026-11-28T22:35:27.188582Z",
+        "message": "Analyzed Cameron Brooks (lead-010) with rule-based fallback: car not in stock, budget CAD $225,000"
+      },
+      {
+        "at": "2026-11-28T22:35:27.185429Z",
+        "message": "Analyzed Avery Hayes (lead-009) with rule-based fallback: other reason, budget USD $247,000"
+      },
+      {
+        "at": "2026-11-28T22:35:27.182688Z",
+        "message": "Analyzed Casey Martin (lead-008) with rule-based fallback: no blocker found, budget unknown"
+      },
+      {
+        "at": "2026-11-28T22:35:27.180086Z",
+        "message": "Analyzed Taylor Reed (lead-007) with rule-based fallback: car not in stock, budget unknown"
+      },
+      {
+        "at": "2026-11-28T22:35:27.176860Z",
+        "message": "Analyzed Jordan Ellis (lead-006) with rule-based fallback: price too high, budget USD $250,000"
+      },
+      {
+        "at": "2026-11-28T22:35:27.173992Z",
+        "message": "Analyzed Alex Morgan (lead-005) with rule-based fallback: car not in stock, budget unknown"
+      },
+      {
+        "at": "2026-11-28T22:35:27.170788Z",
+        "message": "Analyzed Sarah Bennett (lead-004) with rule-based fallback: other reason, budget USD $240,000"
+      },
+      {
+        "at": "2026-11-28T22:35:27.166869Z",
+        "message": "Analyzed David Chen (lead-003) with rule-based fallback: price too high, budget USD $210,000"
+      }
+    ]
+  },
+  "opportunity": {
+    "opportunity": {
+      "id": "opp-e444e4bc",
+      "lead_id": "lead-002",
+      "vehicle_id": "veh-002",
+      "status": "dormant",
+      "match_reason": "Asked for a Ferrari F8 Tributo; this exact model is in stock now.",
+      "previous_blocker": "price",
+      "change": "Price was the issue and it still does not provably fit the budget.",
+      "evidence": {
+        "vehicle": "Ferrari F8 Tributo",
+        "budget": "My vehicle budget is $390,000 CAD.",
+        "blocker": "Calgary inquiry: Loved the F8, but $419,900 CAD is too much."
+      },
+      "remaining_blockers": [
+        "Asking price is about CAD $418,900, above the stated budget of CAD $390,000.",
+        "Inquiry from 2026-01-30; old interest is not proof of current interest."
+      ],
+      "reference_price": 418900.0,
+      "reference_currency": "CAD",
+      "draft_message": "Hi James, you asked us about a Ferrari F8 Tributo back in 2026-01. We now have one in stock. Would you still like details? No pressure if your plans have changed.\nAugust Luxury Motorcars",
+      "trigger_event_id": null,
+      "created_at": "2026-11-28T22:35:27.159965Z",
+      "updated_at": "2026-11-28T22:35:27.320587Z"
+    },
+    "lead": {
+      "id": "lead-002",
+      "name": "James Mercer",
+      "email": "buyer002@example.com",
+      "country": "Canada",
+      "raw_vehicle_interest": "Ferrari F8 Tributo",
+      "desired_make": "Ferrari",
+      "desired_model": "F8 Tributo",
+      "budget_amount": 390000.0,
+      "budget_currency": "CAD",
+      "blocker_type": "price",
+      "source_note": "Calgary inquiry: Loved the F8, but $419,900 CAD is too much. My vehicle budget is $390,000 CAD. Would reconsider after a price drop.",
+      "inquiry_date": "2026-01-30",
+      "contact_permission": "permitted",
+      "merged_from": [],
+      "missing_fields": [],
+      "evidence": {
+        "vehicle": "Ferrari F8 Tributo",
+        "budget": "My vehicle budget is $390,000 CAD.",
+        "blocker": "Calgary inquiry: Loved the F8, but $419,900 CAD is too much."
+      },
+      "analysis_source": "rules_fallback",
+      "analysis_warning": "No ANTHROPIC_API_KEY set; used the offline rule-based reader."
+    },
+    "vehicle": {
+      "id": "veh-002",
+      "make": "Ferrari",
+      "model": "F8 Tributo",
+      "year": 2021,
+      "price_cad": 418900.0,
+      "available": true,
+      "status": "available",
+      "updated_at": "2026-11-28T22:35:27.320093Z"
+    },
+    "task": null
+  }
+}
