@@ -13,14 +13,28 @@ public final class Csv {
         List<String> row = new ArrayList<>();
         StringBuilder field = new StringBuilder();
         boolean inQuotes = false;
+        boolean afterQuote = false;
         int line = 1;
 
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
+            if (!inQuotes && afterQuote) {
+                if (c == ',') {
+                    row.add(field.toString()); field.setLength(0); afterQuote = false;
+                } else if (c == '\n' || c == '\r') {
+                    row.add(field.toString()); field.setLength(0);
+                    rows.add(row); row = new ArrayList<>(); afterQuote = false;
+                    if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') i++;
+                    line++;
+                } else {
+                    throw new IllegalArgumentException("unexpected character after a quoted field near line " + line);
+                }
+                continue;
+            }
             if (inQuotes) {
                 if (c == '"') {
                     if (i + 1 < text.length() && text.charAt(i + 1) == '"') { field.append('"'); i++; }
-                    else inQuotes = false;
+                    else { inQuotes = false; afterQuote = true; }
                 } else {
                     if (c == '\n') line++;
                     field.append(c);
