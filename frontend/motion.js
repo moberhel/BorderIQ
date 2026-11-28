@@ -225,6 +225,8 @@ function rubberSlider(input) {
   const min = +input.min, max = +input.max, step = +input.step || 0.01;
   const wrap = document.createElement("div");
   wrap.className = "rslider"; wrap.tabIndex = 0; wrap.setAttribute("role", "slider");
+  const lbl = input.closest("label")?.childNodes[0]?.textContent?.trim();
+  wrap.setAttribute("aria-label", input.getAttribute("aria-label") || lbl || "Value");
   wrap.setAttribute("aria-valuemin", min); wrap.setAttribute("aria-valuemax", max);
   wrap.innerHTML = `<div class="rs-track"><div class="rs-fill"></div></div><div class="rs-knob"></div>`;
   input.after(wrap); input.hidden = true;
@@ -310,7 +312,7 @@ function commandPalette(getCommands) {
     list.querySelectorAll(".cmdk-row").forEach((n) => n.remove());
     rows = getCommands().map((c) => {
       const el = document.createElement("button");
-      el.className = "cmdk-row"; el.type = "button";
+      el.className = "cmdk-row ui-press ui-press--surface ui-press--on-dark"; el.type = "button";
       el.innerHTML = `<span class="cmdk-ico">${c.icon || ""}</span><span>${c.label}</span>${c.hint ? `<span class="cmdk-hint">${c.hint}</span>` : ""}<span class="cmdk-enter">↵</span>`;
       list.appendChild(el);
       const r = { ...c, el, on: true };
