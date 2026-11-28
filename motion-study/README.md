@@ -1,6 +1,6 @@
 # BorderIQ dark UI and motion study
 
-The working website uses graphite surfaces, off-white primary actions, restrained copper selections and Geist. Business values still come from the Java backend. The motion study is a separate recorded demonstration, not a second implementation of the backend.
+The working website uses the BorderIQ wordmark on graphite surfaces, silver (#EDEDED) text, copper (#E0AD89) primary actions and selections, and Geist. Business values still come from the Java backend. The motion study is a separate recorded demonstration, not a second implementation of the backend.
 
 ## Deliverables
 
