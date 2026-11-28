@@ -1,4 +1,4 @@
-# Starts PostgreSQL for BorderIQ:  docker compose up -d
+# Starts the BorderIQ website and PostgreSQL:  docker compose up --build
 services:
   db:
     image: postgres:16
@@ -10,5 +10,19 @@ services:
       - "5432:5432"
     volumes:
       - borderiq-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U borderiq -d borderiq"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   borderiq-data:

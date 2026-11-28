@@ -7,23 +7,21 @@ All data is synthetic.
 
 ---
 
-## Run it (5 minutes)
+## Run it with Docker
 
-You need **Java 21+**, **Maven**, and either **Docker** (for Postgres) or a local PostgreSQL.
+You only need **Docker with Compose**; the image builds the Java backend and includes the frontend.
 
 ```bash
-# 1. Database
-docker compose up -d                 # starts Postgres on localhost:5432 (user/pass/db = borderiq)
-
-# 2. Backend (also serves the frontend)
-cd backend
-mvn package                          # compiles, runs the 17 acceptance tests, builds target/borderiq.jar
-java -jar target/borderiq.jar
-
-# 3. Open http://localhost:8080
+docker compose up --build
 ```
 
-**No Docker or Postgres yet?** Run it with an in-memory store instead (data is lost on restart):
+Open [http://localhost:8080](http://localhost:8080). Compose starts PostgreSQL, waits for it to be ready, builds the app image (including running the Maven tests), and serves the website and API from the app container. Postgres is also available on `localhost:5432` (user/pass/db = `borderiq`).
+
+Stop the containers with `Ctrl+C`, or run `docker compose down`. To remove the database volume as well and reset stored data, run `docker compose down -v`.
+
+To rebuild and run in the background, use `docker compose up --build -d`; view app logs with `docker compose logs -f app`.
+
+**Running without Docker?** Install Java 21+ and Maven, build from `backend/` with `mvn package`, then run with an in-memory store (data is lost on restart):
 
 ```bash
 STORE=memory java -jar target/borderiq.jar            # macOS / Linux
