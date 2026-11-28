@@ -21,7 +21,7 @@ public final class Models {
     public static final List<String> BLOCKER_TYPES = List.of("price", "unavailable", "other");
 
     /** Allowed values for Lead.contactPermission. */
-    public static final List<String> PERMISSIONS = List.of("yes", "no", "unknown");
+    public static final List<String> PERMISSIONS = List.of("permitted", "prohibited", "unknown");
 
     /** Allowed values for Opportunity.status. */
     public static final List<String> OPP_STATUSES = List.of("dormant", "review_ready", "approved", "dismissed");
@@ -40,7 +40,7 @@ public final class Models {
         public String blockerType;        // price | unavailable | other | null
         public String sourceNote;         // original notes, never edited
         public String inquiryDate;        // yyyy-MM-dd
-        public String contactPermission = "unknown"; // yes | no | unknown
+        public String contactPermission = "unknown"; // permitted | prohibited | unknown
         public List<String> mergedFrom = new ArrayList<>();   // other lead_ids merged into this one
         public List<String> missingFields = new ArrayList<>();
         public Map<String, String> evidence = new LinkedHashMap<>(); // field -> quote from source_note

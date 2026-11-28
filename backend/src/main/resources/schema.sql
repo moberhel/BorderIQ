@@ -14,13 +14,23 @@ CREATE TABLE IF NOT EXISTS leads (
     blocker_type         TEXT CHECK (blocker_type IN ('price', 'unavailable', 'other')),
     source_note          TEXT,
     inquiry_date         DATE,
-    contact_permission   TEXT NOT NULL DEFAULT 'unknown' CHECK (contact_permission IN ('yes', 'no', 'unknown')),
+    contact_permission   TEXT NOT NULL DEFAULT 'unknown' CHECK (contact_permission IN ('permitted', 'prohibited', 'unknown')),
     merged_from          JSONB NOT NULL DEFAULT '[]',
     missing_fields       JSONB NOT NULL DEFAULT '[]',
     evidence             JSONB NOT NULL DEFAULT '{}',
     analysis_source      TEXT,
     analysis_warning     TEXT
 );
+
+ALTER TABLE leads DROP CONSTRAINT IF EXISTS leads_contact_permission_check;
+UPDATE leads SET contact_permission = CASE contact_permission
+    WHEN 'yes' THEN 'permitted'
+    WHEN 'no' THEN 'prohibited'
+    ELSE contact_permission
+END
+WHERE contact_permission IN ('yes', 'no');
+ALTER TABLE leads ADD CONSTRAINT leads_contact_permission_check
+    CHECK (contact_permission IN ('permitted', 'prohibited', 'unknown'));
 
 CREATE TABLE IF NOT EXISTS vehicles (
     id         TEXT PRIMARY KEY,

@@ -100,9 +100,26 @@ public class AcceptanceTest {
 
         svc.importCsv(csv);
 
-        assertEquals("yes", store.getLead("lead-001").contactPermission);
-        assertEquals("no", store.getLead("lead-002").contactPermission);
+        assertEquals("permitted", store.getLead("lead-001").contactPermission);
+        assertEquals("prohibited", store.getLead("lead-002").contactPermission);
         assertEquals("unknown", store.getLead("lead-003").contactPermission);
+    }
+
+    @Test
+    public void permissionValuesNormalizeToPermittedAndProhibited() {
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-permitted,Permitted,permitted@example.com,US,,,2026-01-01,permitted",
+            "lead-prohibited,Prohibited,prohibited@example.com,US,,,2026-01-01,prohibited",
+            "lead-legacy-yes,Legacy yes,legacy-yes@example.com,US,,,2026-01-01,yes",
+            "lead-legacy-no,Legacy no,legacy-no@example.com,US,,,2026-01-01,no");
+
+        ImportResult result = svc.importCsv(csv);
+        assertEquals("Rejected rows: " + result.rejected.stream().map(row -> row.error).toList(), 4, result.leads.size());
+
+        assertEquals("permitted", store.getLead("lead-permitted").contactPermission);
+        assertEquals("prohibited", store.getLead("lead-prohibited").contactPermission);
+        assertEquals("permitted", store.getLead("lead-legacy-yes").contactPermission);
+        assertEquals("prohibited", store.getLead("lead-legacy-no").contactPermission);
     }
 
     @Test

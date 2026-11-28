@@ -115,7 +115,7 @@ Event examples:
 `GET /api/fixtures/legacy-crm-sample.csv` returns the starter file; `GET /api/fixtures/legacy-crm.csv` returns the full CRM dataset. Inventory records include year and status (`available`, `reserved`, or `sold`).
 
 Opportunity status: `dormant` (matched, but a blocker remains) → `review_ready` (old blocker resolved) → `approved` / `dismissed`.
-Task `outreach`: `simulated_queued` only when consent is `yes`; otherwise `not_queued_no_consent`.
+Task `outreach`: `simulated_queued` only when contact permission is `permitted`; otherwise `not_queued_no_consent`.
 
 ---
 
@@ -127,11 +127,11 @@ Task `outreach`: `simulated_queued` only when consent is `yes`; otherwise `not_q
 | `name`, `email` | at least one is required; same email or same lead_id = same customer (merged). Same name only = flagged, kept separate |
 | `country`, `vehicle_interest`, `notes` | optional; notes are never edited |
 | `inquiry_date` | `yyyy-mm-dd` (also accepts `yyyy/mm/dd`, `m/d/yyyy`); impossible dates are rejected |
-| `contact_permission` | `permitted` / `prohibited` / `unknown` (also accepts `yes` / `no`; blank = `unknown`) |
+| `contact_permission` | `permitted` / `prohibited` / blank (blank = `unknown`). Legacy `yes` / `no` inputs are normalized. |
 
 ## Tests
 
-`cd backend && mvn test` runs 17 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+`cd backend && mvn test` runs 18 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
 
 ## Out of scope (on purpose)
 
