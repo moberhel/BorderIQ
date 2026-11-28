@@ -1,15 +1,16 @@
 /* BorderIQ / after-hours recovery desk.
 Design craft guided by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 https://heydamir.design/unslop
-Primitives feed semantic roles; Primitives feed semantic roles;
+Primitives feed semantic roles;
 components use roles. */
 :root {
+  --brand-copper:#e0ad89; --brand-silver:#ededed;
   --bg:#141415; --surface:#19191b; --surface-2:#232325; --surface-3:#303033;
-  --text:#ededed; --text-2:#b7b7bc; --muted:#a1a1a6; --line:#343437;
-  --control-border:#77777e; --accent:#e0ad89; --accent-hover:#edc8ad; --accent-soft:#302720;
-  --focus:#edc8ad; --positive:#8ed3ac; --positive-soft:#1d2d24;
+  --text:var(--brand-silver); --text-2:#b7b7bc; --muted:#a1a1a6; --line:#343437;
+  --control-border:#77777e; --accent:var(--brand-copper); --accent-hover:#edc8ad; --accent-soft:#302720;
+  --focus:var(--accent-hover); --positive:#8ed3ac; --positive-soft:#1d2d24;
   --warning:#e0c18c; --warning-soft:#30291e; --danger:#f3a69f; --danger-soft:#352322;
-  --button-fill:#ededed; --button-ink:#141415; --radius:12px; --radius-ctl:8px;
+  --button-fill:var(--brand-copper); --button-ink:var(--bg); --radius:12px; --radius-ctl:8px;
   --space:1rem; --sans:Geist,Inter,system-ui,sans-serif; --serif:var(--sans); --mono:ui-monospace,monospace;
   --motion-ease:cubic-bezier(.22,1,.36,1);
   color-scheme:dark; font-family:var(--sans); color:var(--text); background:var(--bg);
@@ -117,28 +118,25 @@ small,.small {
   z-index:10
 }
 .brand {
+  display:grid;
+  justify-items:start;
+  gap:.125rem
+}
+.brand-home {
   display:flex;
   align-items:center;
-  gap:.7rem
+  min-block-size:44px;
+  border-radius:4px
 }
-.logo {
-  display:grid;
-  place-items:center;
-  background:var(--surface-2);
-  color:var(--text);
-  inline-size:2.5rem;
-  block-size:2.5rem;
-  border-radius:8px
-}
-.brand-name {
-  font-size:1.125rem;
-  font-weight:600;
-  line-height:1.2
+.brand-home img {
+  display:block;
+  inline-size:10rem;
+  block-size:auto
 }
 .brand-sub {
   font-size:.6875rem;
   color:var(--muted);
-  max-inline-size:21ch;
+  max-inline-size:29ch;
   line-height:1.5
 }
 .tabs {
@@ -523,7 +521,7 @@ input[aria-invalid=true] {
 }
 .bar {
   block-size:100%;
-  background:var(--positive);
+  background:var(--accent);
   inline-size:0
 }
 .before-after {
@@ -920,7 +918,7 @@ dialog {
   overscroll-behavior:contain
 }
 dialog::backdrop {
-  background:#202d2677
+  background:rgb(20 20 21 / 60%)
 }
 .command-list {
   display:grid;
@@ -1091,9 +1089,8 @@ kbd {
 /* A restrained, two-edge indicator follows actual navigation and filter actions. */
 .tabs,.seg {position:relative;isolation:isolate}
 .tabs a,.seg button {position:relative;z-index:1}
-.liquid-ind {position:absolute;inset:0 auto auto 0;pointer-events:none;background:var(--surface-3);border:1px solid var(--control-border);border-radius:8px;z-index:0}
-.tabs a.active {background:transparent;box-shadow:none;color:var(--text)}
-.seg button.active {background:transparent;box-shadow:none}
+.liquid-ind {position:absolute;inset:0 auto auto 0;pointer-events:none;background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;z-index:0}
+.tabs a.active,.seg button.active {background:transparent;box-shadow:none;color:var(--accent)}
 .motion-label {display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .motion-symbol {inline-size:16px;block-size:16px;flex:none}
 .motion-shape {display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -1145,7 +1142,7 @@ kbd {
 .pager-nav {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
 .pager-btn {min-inline-size:40px;min-block-size:40px;padding:0 .5rem;border:1px solid transparent;border-radius:var(--radius-ctl);background:transparent;color:var(--text-2);font-size:.8125rem;font-variant-numeric:tabular-nums}
 .pager-btn:hover:not(:disabled) {background:var(--surface-2);color:var(--text)}
-.pager-btn[aria-current=page] {background:var(--surface-3);border-color:var(--control-border);color:var(--text)}
+.pager-btn[aria-current=page] {background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .pager-btn:disabled {opacity:.4}
 .pager-gap {min-inline-size:1.5rem;text-align:center;color:var(--muted)}
 #restored-pager,#opp-pager,#inventory-pager {min-inline-size:0}

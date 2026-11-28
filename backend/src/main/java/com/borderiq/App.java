@@ -130,9 +130,10 @@ public class App {
         if (!file.startsWith(root) || !Files.isRegularFile(file)) { send(ex, 404, "text/plain", "Not found"); return; }
         String name = file.getFileName().toString();
         String type = name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css"
-            : name.endsWith(".js") ? "text/javascript" : name.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
+            : name.endsWith(".js") ? "text/javascript" : name.endsWith(".svg") ? "image/svg+xml"
+            : name.endsWith(".png") ? "image/png" : "application/octet-stream";
         byte[] bytes = Files.readAllBytes(file);
-        ex.getResponseHeaders().set("Content-Type", type + "; charset=utf-8");
+        ex.getResponseHeaders().set("Content-Type", type.startsWith("text/") ? type + "; charset=utf-8" : type);
         ex.getResponseHeaders().set("Cache-Control", "no-store"); // edits show up on refresh
         ex.sendResponseHeaders(200, bytes.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
