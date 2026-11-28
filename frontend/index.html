@@ -75,7 +75,8 @@
             <strong>Choose a CSV</strong> or drop it here
             <span class="muted small">Columns: lead_id, name, email, country, vehicle_interest, notes, inquiry_date, contact_permission</span>
           </label>
-          <button class="btn ghost" id="sample-btn">Use sample legacy file</button>
+          <button class="btn ghost" id="sample-btn">Use 10-row sample</button>
+          <button class="btn ghost" id="full-btn">Use full 100-row dataset</button>
         </div>
         <div id="preview"></div>
         <div class="actions">
@@ -121,23 +122,25 @@
         <form class="card" id="arrival-form">
           <h2>Vehicle arrives</h2>
           <label>Model <select id="arrival-model"></select></label>
+          <label>Reserved vehicle (optional) <select id="arrival-reserved"><option value="">Add a new vehicle</option></select></label>
           <label>Asking price (CAD) <input id="arrival-price" type="number" min="0" step="1000" value="300000"></label>
-          <label>Event ID <input id="arrival-id" value="evt-demo-gt3rs-arrival"></label>
+          <label>Event ID <input id="arrival-id" value="evt-001"></label>
           <p class="muted small">Same ID twice = replay. It must not create duplicates.</p>
           <button class="btn primary" type="submit">Add to inventory</button>
         </form>
         <form class="card" id="price-form">
           <h2>Price changes</h2>
           <label>Vehicle <select id="price-vehicle"></select></label>
-          <label>New price (CAD) <input id="price-new" type="number" min="0" step="1000" value="305000"></label>
-          <label>Event ID <input id="price-id" value="evt-demo-urus-drop"></label>
+          <label>New price (CAD) <input id="price-new" type="number" min="0" step="1000" value="389900"></label>
+          <label>Event ID <input id="price-id" value="evt-002"></label>
           <button class="btn primary" type="submit">Change price</button>
         </form>
         <form class="card" id="fx-form">
           <h2>FX rate <span class="badge warn">simulated</span></h2>
-          <label>CAD per USD <output id="fx-out">1.37</output>
-            <input id="fx-rate" type="range" min="1.20" max="1.55" step="0.01" value="1.37">
+          <label>CAD per USD <output id="fx-out">1.35</output>
+            <input id="fx-rate" type="range" min="1.20" max="1.55" step="0.01" value="1.35">
           </label>
+          <label>Event ID <input id="fx-id" value="evt-003"></label>
           <p class="muted small">Reference only: CAD price ÷ CAD per USD. Not a landed or import cost.</p>
           <button class="btn primary" type="submit">Apply rate</button>
         </form>

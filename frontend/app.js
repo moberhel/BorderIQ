@@ -133,7 +133,8 @@ drop.addEventListener("drop", (e) => {
   e.preventDefault(); drop.classList.remove("over");
   const f = e.dataTransfer.files[0]; if (f) f.text().then((t) => setCsv(t, f.name));
 });
-$("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm.csv (synthetic)")));
+$("#sample-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.sampleCsv(), "legacy_crm_sample.csv (synthetic)")));
+$("#full-btn").addEventListener("click", (ev) => busy(ev.target, async () => setCsv(await api.fullCsv(), "legacy_crm.csv (synthetic)")));
 
 $("#import-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
   const r = await api.importCsv(csvText);
@@ -295,15 +296,23 @@ async function loadDemo() {
     const prev = $("#price-vehicle").value;
     $("#price-vehicle").innerHTML = inv.filter((v) => v.available).map((v) => `<option value="${esc(v.id)}">${esc(v.make)} ${esc(v.model)} · ${money(v.price_cad)}</option>`).join("");
     $("#price-vehicle").value = prev || "veh-002";
+    const reservedBefore = $("#arrival-reserved").value;
+    $("#arrival-reserved").innerHTML = `<option value="">Add a new vehicle</option>` + inv.filter((v) => v.status === "reserved").map((v) =>
+      `<option value="${esc(v.id)}">${esc(v.id)} · ${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</option>`).join("");
+    $("#arrival-reserved").value = reservedBefore;
     $("#fx-rate").value = dash.fx_cad_per_usd; $("#fx-out").textContent = dash.fx_cad_per_usd;
     $("#fx-rate").dispatchEvent(new Event("sync"));
     const firstInv = !$("#inventory .vcard");
-    $("#inventory").innerHTML = `<div class="inv-grid">${inv.map((v) => `<article class="vcard ${v.available ? "" : "sold"}">
+    $("#inventory").innerHTML = `<div class="inv-grid">${inv.map((v) => {
+      const status = v.status || (v.available ? "available" : "sold");
+      const pillClass = status === "available" ? "review_ready" : status === "reserved" ? "dormant" : "dismissed";
+      return `<article class="vcard ${status === "available" ? "" : esc(status)}">
       ${vehicleImg(v, "card")}
-      <div class="vcard-body"><div class="make">${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
+      <div class="vcard-body"><div class="make">${v.year ? `${esc(v.year)} · ` : ""}${esc(v.make)}</div><div class="model">${esc(v.model)}</div>
         <div class="vcard-meta"><div class="vcard-price">${money(v.price_cad)}<small>${money(v.price_cad / dash.fx_cad_per_usd, "USD")} ref.</small></div>
-          ${v.available ? `<span class="pill review_ready">available</span>` : `<span class="pill dismissed">sold</span>`}</div>
-        <div class="vcard-foot"><span class="mono">${esc(v.id)}</span><span>Updated ${esc(v.updated_at.slice(0, 10))}</span></div></div></article>`).join("")}</div>`;
+          <span class="pill ${pillClass}">${esc(status)}</span></div>
+        <div class="vcard-foot"><span class="mono">${esc(v.id)}</span><span>Updated ${esc(v.updated_at.slice(0, 10))}</span></div></div></article>`;
+    }).join("")}</div>`;
     if (firstInv) enterAll(document.querySelectorAll("#inventory .vcard"), { y: 14, stagger: 40, delay: 80 });
   } catch (e) { $("#inventory").innerHTML = errorBox(e); }
 }
@@ -329,7 +338,8 @@ $("#arrival-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const [make, model] = $("#arrival-model").value.split("|");
   const id = $("#arrival-id").value.trim();
-  fire(e.submitter, { id, type: "inventory.added", vehicle_id: id ? `veh-${id}` : null,
+  const reservedId = $("#arrival-reserved").value;
+  fire(e.submitter, { id, type: "inventory.added", vehicle_id: reservedId || (id ? `veh-${id}` : null),
     vehicle: { make, model, price_cad: Number($("#arrival-price").value) } });
 });
 $("#price-form").addEventListener("submit", (e) => {
@@ -340,7 +350,8 @@ $("#fx-rate").addEventListener("input", (e) => ($("#fx-out").textContent = e.tar
 $("#fx-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const rate = $("#fx-rate").value;
-  fire(e.submitter, { id: `evt-fx-${rate}-${Date.now()}`, type: "fx.updated", new_value: rate });
+  const id = $("#fx-id").value.trim() || `evt-fx-${rate}-${Date.now()}`;
+  fire(e.submitter, { id, type: "fx.updated", new_value: rate });
 });
 
 // ---------------------------------------------------------------- slider + ⌘K
@@ -353,8 +364,10 @@ const palette = commandPalette(() => [
   { label: "Legacy import", hint: "Go to", icon: ICON("M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"), run: go("import") },
   { label: "Recovered opportunities", hint: "Go to", icon: ICON("M4 17l5-5 4 4 7-8M14 8h6v6"), run: go("opportunities") },
   { label: "Demo events", hint: "Go to", icon: ICON("M13 3L5 13h6l-1 8 8-10h-6z"), run: go("demo") },
-  { label: "Use sample legacy file", keywords: "csv load", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"),
+  { label: "Use 10-row sample", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"),
     run: () => { location.hash = "import"; setTimeout(() => $("#sample-btn").click(), 160); } },
+  { label: "Use full 100-row dataset", keywords: "csv load legacy file", icon: ICON("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"),
+    run: () => { location.hash = "import"; setTimeout(() => $("#full-btn").click(), 160); } },
   { label: "Import loaded file", keywords: "upload csv", icon: ICON("M12 15V4M7.5 8.5L12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"),
     run: () => { location.hash = "import"; setTimeout(() => ($("#import-btn").disabled ? toast("Load a CSV first.") : $("#import-btn").click()), 160); } },
   { label: "Analyze notes", keywords: "ai extract", icon: ICON("M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"),

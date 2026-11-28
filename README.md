@@ -17,7 +17,7 @@ docker compose up -d                 # starts Postgres on localhost:5432 (user/p
 
 # 2. Backend (also serves the frontend)
 cd backend
-mvn package                          # compiles, runs the 13 acceptance tests, builds target/borderiq.jar
+mvn package                          # compiles, runs the 17 acceptance tests, builds target/borderiq.jar
 java -jar target/borderiq.jar
 
 # 3. Open http://localhost:8080
@@ -46,16 +46,15 @@ Frontend files are served straight from disk with caching off, so **edit a `.js`
 
 ---
 
-## The demo (spec page 09)
+## The demo
 
-1. **Overview** → *Reset demo*.
-2. **Legacy import** → *Use sample legacy file* → *Import*. You should see 12 rows, 3 rejected (bad date, unquoted comma, missing lead_id), Michael's duplicate merged and one possible duplicate flagged.
+1. **Overview** → *Reset demo*. Baseline inventory has 15 vehicles and FX is 1.35 CAD/USD.
+2. **Legacy import** → choose *Use 10-row sample* to try a small file, or *Use full 100-row dataset* → *Import*. The full file restores 91 customers and merges 9 confirmed email duplicates; one record without a matching identity stays separate.
 3. *Analyze notes*. Each lead gets its vehicle, budget, blocker and the exact quotes those came from.
-4. **Demo events** → *Add to inventory* (Porsche 911 GT3 RS, CAD 300,000, event `evt-demo-gt3rs-arrival`).
-   That's about USD 218,978 at 1.37, which fits Michael's USD 235,000 budget, so you get **one review-ready opportunity and one task**.
-5. Click *Add to inventory* again with the same event ID. The replay is ignored and no duplicates are created.
-6. **Recovered opportunities** → Michael → read the evidence → *Approve task*. The follow-up is queued as a simulation; nothing is sent.
-7. Bonus: **Price changes** on the Urus to CAD 305,000. Sarah's price-blocked lead (USD 225k budget) becomes review-ready.
+4. **Demo events** → select reserved vehicle `veh-001` and use event ID `evt-001`. The 2023 Porsche 911 GT3 RS becomes available; its CAD 329,900 price is about USD 244,370 at 1.35, within lead `lead-001`'s USD 250,000 budget, so the lead becomes review-ready.
+5. Replay *Vehicle arrives* with event ID `evt-001`. The replay is ignored and no duplicate opportunity or task is created.
+6. **Recovered opportunities** → `lead-001` → read the evidence → *Approve task*. The follow-up is queued as a simulation; nothing is sent. Leads marked `prohibited` are never queued.
+7. **Price changes** → set `veh-002` to CAD 389,900 with event ID `evt-002`; `lead-002` becomes review-ready. Set FX to 1.42 with event ID `evt-003` to resolve the Urus budget blocker for `lead-003`.
 
 ---
 
@@ -78,7 +77,8 @@ backend/
     MemoryStore.java      ← in-memory implementation (tests, no-DB mode)
   src/main/resources/
     schema.sql            ← tables, applied automatically on startup
-    fixtures/legacy_crm.csv, fixtures/inventory.csv   ← demo data      (Group 3)
+    fixtures/legacy_crm_sample.csv                    ← 10-row starter dataset
+    fixtures/legacy_crm.csv, fixtures/inventory.csv   ← full demo data
   src/test/java/com/borderiq/AcceptanceTest.java      ← spec acceptance tests (Group 3)
 frontend/                                              (Group 2)
   index.html  styles.css
@@ -107,10 +107,12 @@ The **AI only reads and quotes**. Plain Java decides everything else: each extra
 Event examples:
 
 ```json
-{"id":"evt-demo-gt3rs-arrival","type":"inventory.added","vehicle":{"make":"Porsche","model":"911 GT3 RS","price_cad":300000}}
-{"id":"evt-demo-urus-drop","type":"vehicle.price_changed","vehicle_id":"veh-002","new_value":"305000"}
-{"id":"evt-fx-1","type":"fx.updated","new_value":"1.40"}
+{"id":"evt-001","type":"inventory.added","vehicle_id":"veh-001"}
+{"id":"evt-002","type":"vehicle.price_changed","vehicle_id":"veh-002","new_value":"389900"}
+{"id":"evt-003","type":"fx.updated","new_value":"1.42"}
 ```
+
+`GET /api/fixtures/legacy-crm-sample.csv` returns the starter file; `GET /api/fixtures/legacy-crm.csv` returns the full CRM dataset. Inventory records include year and status (`available`, `reserved`, or `sold`).
 
 Opportunity status: `dormant` (matched, but a blocker remains) → `review_ready` (old blocker resolved) → `approved` / `dismissed`.
 Task `outreach`: `simulated_queued` only when consent is `yes`; otherwise `not_queued_no_consent`.
@@ -125,11 +127,11 @@ Task `outreach`: `simulated_queued` only when consent is `yes`; otherwise `not_q
 | `name`, `email` | at least one is required; same email or same lead_id = same customer (merged). Same name only = flagged, kept separate |
 | `country`, `vehicle_interest`, `notes` | optional; notes are never edited |
 | `inquiry_date` | `yyyy-mm-dd` (also accepts `yyyy/mm/dd`, `m/d/yyyy`); impossible dates are rejected |
-| `contact_permission` | `yes` / `no` / blank (blank = `unknown`) |
+| `contact_permission` | `permitted` / `prohibited` / `unknown` (also accepts `yes` / `no`; blank = `unknown`) |
 
 ## Tests
 
-`cd backend && mvn test` runs every acceptance test from the spec: malformed rows, duplicates, unknowns staying unknown, wrong model, unavailable car, Michael's demo, safe replay, price drop, consent and reset. They use the in-memory store and the rule reader, so they need no database or API key.
+`cd backend && mvn test` runs 17 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
 
 ## Out of scope (on purpose)
 

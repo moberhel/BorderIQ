@@ -36,8 +36,13 @@ const api = {
   leads:         ()          => request("GET", "/api/leads"),
   reset:         ()          => request("POST", "/api/reset", {}),
   sampleCsv:     async ()    => {
-    const res = await fetch(API_BASE + "/api/fixtures/legacy-crm.csv");
+    const res = await fetch(API_BASE + "/api/fixtures/legacy-crm-sample.csv");
     if (!res.ok) throw new Error("Could not load the sample file.");
+    return res.text();
+  },
+  fullCsv:       async ()    => {
+    const res = await fetch(API_BASE + "/api/fixtures/legacy-crm.csv");
+    if (!res.ok) throw new Error("Could not load the full demo file.");
     return res.text();
   },
 };

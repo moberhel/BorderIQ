@@ -1,9 +1,16 @@
-id,make,model,price_cad,available,updated_at
-veh-001,Porsche,911 Turbo S,349000,true,2025-01-08T17:00:00Z
-veh-002,Lamborghini,Urus,330000,true,2025-01-15T17:00:00Z
-veh-003,Ferrari,Roma,315000,true,2025-02-02T17:00:00Z
-veh-004,McLaren,765LT,489000,true,2025-02-20T17:00:00Z
-veh-005,Rolls-Royce,Cullinan,520000,true,2025-03-01T17:00:00Z
-veh-006,Bentley,Continental GT,295000,true,2025-03-05T17:00:00Z
-veh-007,Mercedes-AMG,G 63,245000,true,2025-03-10T17:00:00Z
-veh-008,Ferrari,296 GTB,420000,false,2025-03-12T17:00:00Z
+vehicle_id,make,model,year,price_cad,status,updated_at
+veh-001,Porsche,911 GT3 RS,2023,329900,reserved,2026-11-28T20:00:00Z
+veh-002,Ferrari,F8 Tributo,2021,419900,available,2026-11-28T20:00:00Z
+veh-003,Lamborghini,Urus,2022,289900,available,2026-11-28T20:00:00Z
+veh-004,McLaren,720S,2018,274990,available,2026-11-28T20:00:00Z
+veh-005,Porsche,718 Spyder,2020,139900,available,2026-11-28T20:00:00Z
+veh-006,Mercedes-Benz,G63 AMG,2024,259990,available,2026-11-28T20:00:00Z
+veh-007,Lamborghini,Gallardo Spyder,2007,244990,available,2026-11-28T20:00:00Z
+veh-008,Chevrolet,Corvette Stingray,2022,99990,available,2026-11-28T20:00:00Z
+veh-009,Porsche,911 Carrera Cabriolet,1989,109990,available,2026-11-28T20:00:00Z
+veh-010,McLaren,750S Spider,2024,439900,available,2026-11-28T20:00:00Z
+veh-011,Land Rover,Defender 110,2023,109900,available,2026-11-28T20:00:00Z
+veh-012,Ferrari,California T,2016,169900,available,2026-11-28T20:00:00Z
+veh-013,BMW,M4 Competition,2023,99900,available,2026-11-28T20:00:00Z
+veh-014,Ford,GT,2006,499900,sold,2026-11-28T20:00:00Z
+veh-015,Lamborghini,Aventador,2017,549900,available,2026-11-28T20:00:00Z
