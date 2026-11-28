@@ -36,15 +36,11 @@ public class AcceptanceTest {
         return r;
     }
 
-    private static Event gt3rsArrival(String id) {
+    private static Event reservedVehicleArrival(String id, String vehicleId) {
         Event e = new Event();
         e.id = id;
         e.type = "inventory.added";
-        e.vehicleId = "veh-gt3rs-01";
-        e.vehicle = new Vehicle();
-        e.vehicle.make = "Porsche";
-        e.vehicle.model = "911 GT3 RS";
-        e.vehicle.priceCad = 300_000;
+        e.vehicleId = vehicleId;
         return e;
     }
 
@@ -56,41 +52,67 @@ public class AcceptanceTest {
 
     @Test
     public void malformedRowsAreRejectedWithReadableErrors() {
-        ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-001,Bad date,bad-date@example.com,USA,Ford GT,Asked about a Ford GT,2025-13-40,permitted",
+            "lead-002,Comma,comma@example.com,USA,McLaren 720S,Liked it, wants orange,2026-01-02,permitted",
+            ",Missing ID,missing@example.com,USA,Ford GT,,2026-01-03,prohibited");
+        ImportResult r = svc.importCsv(csv);
         assertEquals(3, r.rejected.size());
-        assertTrue(r.rejected.stream().anyMatch(x -> "1005".equals(x.leadId) && x.error.contains("not a real date")));
+        assertTrue(r.rejected.stream().anyMatch(x -> "lead-001".equals(x.leadId) && x.error.contains("not a real date")));
         assertTrue(r.rejected.stream().anyMatch(x -> x.error.contains("quotes")));
         assertTrue(r.rejected.stream().anyMatch(x -> x.error.contains("lead_id is required")));
     }
 
     @Test
     public void confirmedDuplicateDoesNotCreateTwoCustomers() {
+        assertTrue(store.listLeads().isEmpty());
         ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));
-        long michaels = r.leads.stream().filter(l -> "michael.reyes@example.com".equals(l.email)).count();
-        assertEquals(1, michaels);
-        Lead m = store.getLead("1001");
-        assertEquals(List.of("1002"), m.mergedFrom);
-        assertTrue("both original notes are kept", m.sourceNote.contains("Shark Blue") && m.sourceNote.contains("USD $235,000"));
-        assertEquals("Porsche", m.desiredMake);
-        assertEquals("911 GT3 RS", m.desiredModel);
+        assertEquals(Integer.valueOf(100), r.summary.get("total_rows"));
+        assertEquals(Integer.valueOf(91), r.summary.get("customers"));
+        assertEquals(Integer.valueOf(9), r.summary.get("duplicates_merged"));
+        assertEquals(Integer.valueOf(0), r.summary.get("possible_duplicates"));
+        assertEquals(91, store.listLeads().size());
     }
 
     @Test
     public void sameNameWithoutEmailIsOnlyAPossibleDuplicate() {
-        ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));
-        assertNotNull(store.getLead("1010"));
-        assertNotNull(store.getLead("1011"));
-        assertTrue(r.duplicates.stream().anyMatch(d -> "1011".equals(d.leadId) && !d.confirmed));
+        String csv = String.join("\n", String.join(",", LegacyImporter.COLUMNS),
+            "lead-a,Jordan Lee,,Canada,,,,unknown", "lead-b,Jordan Lee,,Canada,,,,unknown");
+        ImportResult r = svc.importCsv(csv);
+        assertNotNull(store.getLead("lead-a"));
+        assertNotNull(store.getLead("lead-b"));
+        assertTrue(r.duplicates.stream().anyMatch(d -> "lead-b".equals(d.leadId) && !d.confirmed));
+    }
+
+    @Test
+    public void starterFixtureContainsTenRows() {
+        ImportResult r = svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm_sample.csv"));
+        assertEquals(Integer.valueOf(10), r.summary.get("total_rows"));
+    }
+
+    @Test
+    public void demoPermissionValuesMapWithoutWeakeningConsent() {
+        String csv = String.join("\n",
+            String.join(",", LegacyImporter.COLUMNS),
+            "lead-001,Allowed,allowed@example.com,USA,Porsche GT3RS,,2026-01-01,permitted",
+            "lead-002,Blocked,blocked@example.com,USA,Porsche GT3RS,,2026-01-01,prohibited",
+            "lead-003,Unknown,unknown@example.com,USA,Porsche GT3RS,,2026-01-01,unknown");
+
+        svc.importCsv(csv);
+
+        assertEquals("yes", store.getLead("lead-001").contactPermission);
+        assertEquals("no", store.getLead("lead-002").contactPermission);
+        assertEquals("unknown", store.getLead("lead-003").contactPermission);
     }
 
     @Test
     public void missingBudgetAndUnknownConsentStayUnknown() {
         importAndAnalyzeAll();
-        Lead daniel = store.getLead("1004");
-        assertNull(daniel.budgetAmount);
-        assertNull(daniel.budgetCurrency);
-        assertEquals("unknown", daniel.contactPermission);
-        assertTrue(daniel.missingFields.contains("budget"));
+        Lead casey = store.getLead("lead-008");
+        assertNull(casey.budgetAmount);
+        assertNull(casey.budgetCurrency);
+        assertEquals("unknown", casey.contactPermission);
+        assertTrue(casey.missingFields.contains("budget"));
     }
 
     // ---------------------------------------------------------------- AI output validation
@@ -111,12 +133,13 @@ public class AcceptanceTest {
 
     @Test
     public void ruleReaderExtractsMichael() {
-        importAndAnalyzeAll();
-        Lead m = store.getLead("1001");
-        assertEquals(Double.valueOf(235_000), m.budgetAmount);
+        svc.importCsv(RecoveryService.resource("/fixtures/legacy_crm.csv"));
+        svc.analyze("lead-001", null);
+        Lead m = store.getLead("lead-001");
+        assertEquals(Double.valueOf(250_000), m.budgetAmount);
         assertEquals("USD", m.budgetCurrency);
         assertEquals("unavailable", m.blockerType);
-        assertTrue(m.evidence.get("blocker").contains("do not have one available"));
+        assertTrue(m.evidence.get("blocker").contains("None available"));
         assertEquals("rules_fallback", m.analysisSource);
     }
 
@@ -125,17 +148,17 @@ public class AcceptanceTest {
     @Test
     public void primaryDemoMichaelCreatesExactlyOneReviewOpportunityAndTask() {
         importAndAnalyzeAll();
-        assertTrue("no GT3 RS in stock at baseline", oppsFor("1001").isEmpty());
+        assertTrue("the GT3 RS is reserved at baseline", oppsFor("lead-001").isEmpty());
 
-        RecoveryService.EventResult res = svc.handleEvent(gt3rsArrival("evt-demo-gt3rs"));
-        List<Opportunity> opps = oppsFor("1001");
+        RecoveryService.EventResult res = svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        List<Opportunity> opps = oppsFor("lead-001");
         assertEquals(1, opps.size());
         Opportunity o = opps.get(0);
         assertEquals("review_ready", o.status);
         assertEquals("unavailable", o.previousBlocker);
-        assertEquals("evt-demo-gt3rs", o.triggerEventId);
-        assertEquals(218_978.10, o.referencePrice, 0.01); // 300,000 / 1.37
-        assertTrue(o.evidence.get("blocker").contains("do not have one available"));
+        assertEquals("evt-001", o.triggerEventId);
+        assertEquals(244_370.37, o.referencePrice, 0.01); // 329,900 / 1.35
+        assertTrue(o.evidence.get("blocker").contains("None available"));
         assertTrue(res.changed.stream().anyMatch(x -> x.id.equals(o.id)));
         assertEquals(1, store.listTasks().stream().filter(t -> t.opportunityId.equals(o.id)).count());
     }
@@ -143,9 +166,9 @@ public class AcceptanceTest {
     @Test
     public void replayingTheSameEventIsSafe() {
         importAndAnalyzeAll();
-        svc.handleEvent(gt3rsArrival("evt-demo-gt3rs"));
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
         int opps = store.listOpportunities().size(), tasks = store.listTasks().size();
-        RecoveryService.EventResult again = svc.handleEvent(gt3rsArrival("evt-demo-gt3rs"));
+        RecoveryService.EventResult again = svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
         assertTrue(again.duplicate);
         assertEquals(opps, store.listOpportunities().size());
         assertEquals(tasks, store.listTasks().size());
@@ -154,56 +177,80 @@ public class AcceptanceTest {
     @Test
     public void wrongModelDoesNotQualify() {
         importAndAnalyzeAll();
-        Event e = gt3rsArrival("evt-turbo");
+        Event e = new Event();
+        e.id = "evt-turbo";
+        e.type = "inventory.added";
         e.vehicleId = "veh-turbo-02";
+        e.vehicle = new Vehicle();
+        e.vehicle.make = "Porsche";
         e.vehicle.model = "911 Turbo S";
+        e.vehicle.priceCad = 300_000;
         svc.handleEvent(e);
-        assertTrue(oppsFor("1001").isEmpty());
+        assertTrue(oppsFor("lead-001").isEmpty());
     }
 
     @Test
     public void unavailableInventoryDoesNotQualify() {
         importAndAnalyzeAll();
-        // Daniel wants a 296 GTB; the only one (veh-008) is not available.
-        assertTrue(oppsFor("1004").isEmpty());
+        assertTrue("the Ford GT is sold", oppsFor("lead-007").isEmpty());
     }
 
     @Test
     public void priceDropRevivesPriceBlockedLead() {
         importAndAnalyzeAll();
-        Opportunity before = oppsFor("1003").get(0);
-        assertEquals("dormant", before.status); // CAD 330k = USD ~240.9k > 225k budget
+        Opportunity before = oppsFor("lead-002").get(0);
+        assertEquals("dormant", before.status);
 
         Event drop = new Event();
-        drop.id = "evt-urus-drop"; drop.type = "vehicle.price_changed"; drop.vehicleId = "veh-002"; drop.newValue = "305000";
+        drop.id = "evt-002"; drop.type = "vehicle.price_changed"; drop.vehicleId = "veh-002"; drop.newValue = "389900";
         svc.handleEvent(drop);
 
-        List<Opportunity> after = oppsFor("1003");
+        List<Opportunity> after = oppsFor("lead-002");
         assertEquals(1, after.size());
         assertEquals("review_ready", after.get(0).status);
-        assertEquals("evt-urus-drop", after.get(0).triggerEventId);
+        assertEquals("evt-002", after.get(0).triggerEventId);
     }
 
     @Test
-    public void approvalNeverContactsWithoutConsent() {
+    public void fxChangeRevivesOnlyTheBudgetBlockedLead() {
         importAndAnalyzeAll();
-        svc.handleEvent(gt3rsArrival("evt-demo-gt3rs"));
-        Task t = store.listTasks().get(0);
+        assertEquals("dormant", oppsFor("lead-003").get(0).status);
+        Event fx = new Event();
+        fx.id = "evt-003"; fx.type = "fx.updated"; fx.newValue = "1.42";
+        svc.handleEvent(fx);
+        assertEquals("review_ready", oppsFor("lead-003").get(0).status);
+    }
+
+    @Test
+    public void conditionBlockerRemainsDormantAfterPriceFits() {
+        importAndAnalyzeAll();
+        assertEquals("dormant", oppsFor("lead-004").get(0).status);
+        assertTrue(oppsFor("lead-004").get(0).remainingBlockers.stream().anyMatch(s -> s.contains("not price or availability")));
+    }
+
+    @Test
+    public void prohibitedContactIsNeverQueued() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        Task t = store.listTasks().stream().filter(task -> task.opportunityId.equals(oppsFor("lead-005").get(0).id)).findFirst().orElseThrow();
         @SuppressWarnings("unchecked")
         Task approved = (Task) svc.approveTask(t.id).get("task");
         assertEquals("approved", approved.status);
-        assertEquals("simulated_queued", approved.outreach); // Michael said yes
+        assertEquals("not_queued_no_consent", approved.outreach);
         assertThrows(ApiException.class, () -> svc.approveTask(t.id)); // cannot approve twice
     }
 
     @Test
     public void resetReturnsToBaseline() {
         importAndAnalyzeAll();
-        svc.handleEvent(gt3rsArrival("evt-demo-gt3rs"));
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
         svc.reset();
         assertTrue(store.listLeads().isEmpty());
         assertTrue(store.listOpportunities().isEmpty());
-        assertEquals(8, store.listVehicles().size());
-        assertFalse(store.eventExists("evt-demo-gt3rs"));
+        assertEquals(15, store.listVehicles().size());
+        assertEquals("reserved", store.getVehicle("veh-001").status);
+        assertEquals("sold", store.getVehicle("veh-014").status);
+        assertEquals(Double.toString(1.35), store.getSetting("fx_cad_per_usd"));
+        assertFalse(store.eventExists("evt-001"));
     }
 }

@@ -53,8 +53,10 @@ public final class Models {
         public String id;
         public String make;
         public String model;
+        public Integer year;
         public double priceCad;
         public boolean available;
+        public String status;             // available | reserved | sold
         public String updatedAt;          // ISO timestamp
     }
 

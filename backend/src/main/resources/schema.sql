@@ -26,10 +26,18 @@ CREATE TABLE IF NOT EXISTS vehicles (
     id         TEXT PRIMARY KEY,
     make       TEXT NOT NULL,
     model      TEXT NOT NULL,
+    year       INTEGER,
     price_cad  NUMERIC(14, 2) NOT NULL,
     available  BOOLEAN NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'reserved', 'sold')),
     updated_at TEXT NOT NULL
 );
+
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS year INTEGER;
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS status TEXT;
+UPDATE vehicles SET status = CASE WHEN available THEN 'available' ELSE 'sold' END WHERE status IS NULL;
+ALTER TABLE vehicles ALTER COLUMN status SET DEFAULT 'available';
+ALTER TABLE vehicles ALTER COLUMN status SET NOT NULL;
 
 CREATE TABLE IF NOT EXISTS events (
     id         TEXT PRIMARY KEY,
