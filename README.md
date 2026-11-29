@@ -154,6 +154,10 @@ docker run --rm -v "C:\path\to\Dealer-Form-Filler\backend:/work" -v "C:\path\to\
 
 The report uses the in-memory store and offline rule reader. It does not read `.env`, connect to PostgreSQL, or call Anthropic, and it prints aggregate results only. Accuracy and precision/recall are reported as unavailable when the dataset lacks exhaustive ground-truth labels; this synthetic benchmark must not be presented as production performance.
 
+## PostgreSQL integration test
+
+The PostgreSQL integration test verifies lead persistence and upserts across store instances. GitHub Actions runs it against a disposable PostgreSQL service for backend pull requests and pushes to `main`. To run it locally, set `BORDERIQ_TEST_DATABASE_URL`, `BORDERIQ_TEST_DB_USER`, and `BORDERIQ_TEST_DB_PASSWORD` for a dedicated disposable database ending in `_test`.
+
 ## Out of scope (on purpose)
 
 Customs or landed cost, import eligibility, real messaging, login, real VaultDrive integration. The USD figure is only a reference conversion: CAD price ÷ CAD per USD.
