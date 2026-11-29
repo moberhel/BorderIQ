@@ -1,9 +1,15 @@
-# BorderIQ · BC Hacks 2026
+# BorderIQ | Intelligence Reengineered.
 
-**Give dead deals a second life.** BorderIQ restores old dealership CRM records, uses AI to read why each customer never bought, and flags when a change (a car arrives, a price drops, FX moves) makes the deal worth revisiting.
+**Give dead deals a second life.** BorderIQ restores old dealership CRM records, interprets why each customer never bought, and flags when a change (a car arrives, a price drops, FX moves) makes the deal worth revisiting.
 
 Stack: **Java 21** backend · **plain JavaScript** frontend · **PostgreSQL**.
-All data is synthetic.
+All application and demo data is synthetic.
+
+## Proposed VaultDrive adoption
+
+BorderIQ is a standalone prototype proposed as an optional historical-opportunity recovery module for VaultDrive, not a CRM replacement. The concept is to preserve evidence from historical notes, reassess dormant leads when price, inventory, or FX conditions change, and return explainable recommendations for salesperson review.
+
+This is a proposal, not a confirmed partnership or production integration: no VaultDrive API, credentials, or dealership data access has been established. Before integration, validate feature overlap and approved interfaces; then test in shadow mode with authorized, de-identified data and human-reviewed labels. Any controlled pilot should measure incremental sales against a comparison group, alongside privacy, permission, and operating-cost outcomes.
 
 ---
 
@@ -59,13 +65,22 @@ Frontend files are served straight from disk with caching off, so **edit a `.js`
 
 ## The demo
 
-1. **Overview** → *Reset demo*. Baseline inventory has 15 vehicles and FX is 1.35 CAD/USD.
-2. **Legacy import** → choose *Use 10-row sample* to try a small file, or *Use full 100-row dataset* → *Import*. The full file restores 91 customers and merges 9 confirmed email duplicates; one record without a matching identity stays separate.
-3. *Analyze notes*. Each lead gets its vehicle, budget, blocker and the exact quotes those came from.
-4. **Demo events** → select reserved vehicle `veh-001` and use event ID `evt-001`. The 2023 Porsche 911 GT3 RS becomes available; its CAD 329,900 price is about USD 244,370 at 1.35, within lead `lead-001`'s USD 250,000 budget, so the lead becomes review-ready.
-5. Replay *Vehicle arrives* with event ID `evt-001`. The replay is ignored and no duplicate opportunity or task is created.
-6. **Recovered opportunities** → `lead-001` → read the evidence → *Approve task*. The follow-up is queued as a simulation; nothing is sent. Leads marked `prohibited` are never queued.
-7. **Price changes** → set `veh-002` to CAD 389,900 with event ID `evt-002`; `lead-002` becomes review-ready. Set FX to 1.42 with event ID `evt-003` to resolve the Urus budget blocker for `lead-003`.
+For a quick live walkthrough, prepare the state before the timer starts:
+
+1. **Overview** → *Reset demo*. This restores 15 inventory vehicles and the illustrative FX rate of 1.35 CAD/USD; it clears leads and opportunities.
+2. **Legacy import** → *Load sample CSV* → *Restore records* → *Analyze notes*. The 10-row synthetic sample includes the Porsche case below. Analysis uses the offline rule-based reader unless AI note processing was explicitly enabled and authorized.
+3. Before presenting, confirm the `lead-001` case and its source-note evidence are visible and the Porsche `veh-001` is still reserved. This preloads the live walkthrough; do not reset again once the timer starts.
+4. On stage, open **Demo Events** → **Make a vehicle available**. Select the Porsche 911 GT3 RS, choose reserved vehicle `veh-001`, enter CAD 329,900 and event ID `evt-001`, then **Add to inventory**. At the illustrative 1.35 CAD/USD rate, the listed price is about USD 244,370, within `lead-001`'s USD 250,000 vehicle-only budget. The availability blocker resolves and the opportunity becomes review-ready.
+5. Open **Recovered opportunities** → select `lead-001` → show the original note, evidence, permission, and recommended action. Optionally approve the task to show the simulated queue; no message is sent. Replay the same event ID only if time permits; replay does not add another opportunity or task.
+
+### Pitch timing
+
+| Deck | Target runtime |
+|---|---:|
+| Preliminary | 4:10 |
+| Final | 3:45 |
+
+Follow the speaker-note timings in each deck. Keep the sequence focused on the business setup, preloaded sample walkthrough, qualified synthetic results, and adoption ask. The reserved-Porsche availability event is the primary story; keep price and FX forms as backup and leave Q&A slides outside the timed pitch.
 
 ---
 
@@ -100,6 +115,15 @@ frontend/                                              (Group 2)
 The **AI only reads and quotes**. Plain Java decides everything else: each extracted field needs a quote that really appears in the note, the budget number has to appear inside its quote, and the vehicle has to be in the catalog. Anything that fails these checks becomes `null`. You can see this tested in `aiClaimsWithoutQuotesAreThrownAway`.
 
 ---
+
+## Submission research and benchmark
+
+- [BorderIQ VaultDrive business research and validation (PDF)](docs/BorderIQ_VaultDrive_Research.pdf)
+- [BorderIQ synthetic performance benchmark (PDF)](docs/BorderIQ_Synthetic_Benchmark.pdf)
+
+The supplied offline synthetic benchmark reports 100 input rows processed with zero rejections and 91 customers retained; 9 of 10 intended duplicates merged (100% precision, 90% recall on this small fixture); 3 of 3 targeted recovery scenarios matched; and a projected CAD 1,339,600 asking-price pipeline. At 100 rows, event reassessment measured p50 1.130 ms and p95 1.409 ms over 20 runs, in memory with setup and analysis excluded. One of one prohibited-contact test cases was blocked, and replay created no additional opportunities in the tested case.
+
+These are fixture results, not production claims. AI extraction accuracy was not scored because the run used rule-based fallback without field-level gold labels. Overall recovery precision/recall, real outreach safety, sales conversion, realized revenue, and production latency have not been established. The report's local timings are not service-level guarantees.
 
 ## API (JSON, snake_case, errors are `{"error": "..."}`)
 
