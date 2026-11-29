@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 /**
@@ -63,7 +64,16 @@ public class App {
         System.out.println(analyzer.aiEnabled() ? "AI extraction: ON" : "AI extraction: OFF (no explicit note-processing opt-in)");
         RecoveryService svc = new RecoveryService(store, analyzer);
         Path frontend = findFrontend();
+        HttpServer server = createServer(env("BIND_ADDRESS", "127.0.0.1"), port, apiToken, allowedOrigin,
+            svc, analyzer, frontend, Executors.newFixedThreadPool(8));
+        server.start();
+        System.out.println("BorderIQ running at http://localhost:" + port
+            + (frontend == null ? "  (frontend folder not found; API only)" : "  (frontend: " + frontend + ")"));
+    }
 
+    static HttpServer createServer(String bindAddress, int port, String apiToken, String allowedOrigin,
+                                   RecoveryService svc, NoteAnalyzer analyzer, Path frontend, Executor executor)
+            throws IOException {
         Map<String, Handler> routes = new LinkedHashMap<>();
         routes.put("GET /api/health", (ex, b) -> Map.of("ok", true, "ai_enabled", analyzer.aiEnabled()));
         routes.put("POST /api/import", (ex, b) -> svc.importCsv(csvFrom(b)));
@@ -87,8 +97,8 @@ public class App {
         routes.put("GET /api/fixtures/legacy-crm.csv", (ex, b) -> new Raw("text/csv", RecoveryService.resource("/fixtures/legacy_crm.csv")));
         routes.put("GET /api/fixtures/legacy-crm-sample.csv", (ex, b) -> new Raw("text/csv", RecoveryService.resource("/fixtures/legacy_crm_sample.csv")));
 
-        HttpServer server = HttpServer.create(new InetSocketAddress(env("BIND_ADDRESS", "127.0.0.1"), port), 0);
-        server.setExecutor(Executors.newFixedThreadPool(8));
+        HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
+        server.setExecutor(executor);
         server.createContext("/", ex -> {
             try {
                 String path = ex.getRequestURI().getPath();
@@ -118,9 +128,7 @@ public class App {
                 send(ex, 500, "application/json", Json.write(Map.of("error", "Internal server error.")), allowedOrigin);
             }
         });
-        server.start();
-        System.out.println("BorderIQ running at http://localhost:" + port
-            + (frontend == null ? "  (frontend folder not found; API only)" : "  (frontend: " + frontend + ")"));
+        return server;
     }
 
     record Raw(String type, String body) {}

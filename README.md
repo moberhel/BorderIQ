@@ -159,6 +159,20 @@ docker run --rm -v "C:\path\to\Dealer-Form-Filler\backend:/work" -v "C:\path\to\
 
 The report uses the in-memory store and offline rule reader. It does not read `.env`, connect to PostgreSQL, or call Anthropic, and it prints aggregate results only. Accuracy and precision/recall are reported as unavailable when the dataset lacks exhaustive ground-truth labels; this synthetic benchmark must not be presented as production performance.
 
+## Scalability benchmark
+
+The loopback HTTP benchmark generates synthetic CSV data and measures import time, event reassessment time, and concurrent dashboard reads at 100, 500, and 1,000 rows. It first warms the server with the largest requested dataset, then runs 10 warmups and 20 measured runs per size; dashboard load uses 10 warmups and 20 measured requests at each concurrency level (1, 4, and 8 clients). Timings include the loopback HTTP request but exclude container/network deployment, external AI, and multiple app instances. Synthetic analyzed lead fields are seeded directly; note-analysis latency is not measured.
+
+Run against the in-memory store:
+
+```powershell
+docker run --rm -v "C:\path\to\Dealer-Form-Filler\backend:/work" -w /work maven:3.9-eclipse-temurin-21 mvn -q test exec:java '-Dexec.classpathScope=test' '-Dexec.mainClass=com.borderiq.ScalabilityReport' '-Dexec.args=memory'
+```
+
+You can optionally pass comma-separated row counts, for example `'-Dexec.args=memory 100,1000,5000'`. Each generated import must remain below the API's 2 MiB request limit.
+
+To measure PostgreSQL, run `ScalabilityReport postgres` with `BORDERIQ_TEST_DATABASE_URL`, `BORDERIQ_TEST_DB_USER`, `BORDERIQ_TEST_DB_PASSWORD`, and `BORDERIQ_SCALE_CONFIRM_EMPTY_TEST_DB=YES_TRUNCATE` passed into the Maven container. This mode truncates all application tables between runs. Use only a disposable database whose name ends in `_test`; never point it at the demo or production database. The benchmark uses generated records only, does not read `.env`, and does not call Anthropic.
+
 ## PostgreSQL integration test
 
 The PostgreSQL integration test verifies lead persistence and upserts across store instances. GitHub Actions runs it against a disposable PostgreSQL service for backend pull requests and pushes to `main`. To run it locally, set `BORDERIQ_TEST_DATABASE_URL`, `BORDERIQ_TEST_DB_USER`, and `BORDERIQ_TEST_DB_PASSWORD` for a dedicated disposable database ending in `_test`.
