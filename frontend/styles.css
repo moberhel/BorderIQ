@@ -778,7 +778,7 @@ dd {
 }
 .inv-grid {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:1.25rem
 }
 .vcard {
@@ -993,6 +993,9 @@ kbd {
   .split {
     grid-template-columns:minmax(0,1fr)
   }
+  .inv-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr))
+  }
 }
 @media(max-width:700px) {
   main {
@@ -1025,6 +1028,9 @@ kbd {
   }
   .grid-2,.grid-3,.before-after,.recovery-panel {
     grid-template-columns:minmax(0,1fr)
+  }
+  .inv-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr))
   }
   .grid-3>form:last-child {
     grid-column:auto
@@ -1069,6 +1075,11 @@ kbd {
   }
   .fx-comparison>span:nth-child(2) {
     display:none
+  }
+}
+@media(max-width:560px) {
+  .inv-grid {
+    grid-template-columns:minmax(0,1fr)
   }
 }
 @media(forced-colors:active) {
