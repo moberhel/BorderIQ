@@ -115,21 +115,64 @@ const screens = ["overview", "import", "opportunities", "demo"];
 const navInd = liquidIndicator($(".tabs"));
 let currentTab = null;
 const appChrome = () => [$(".skip"), $(".topbar"), $("#workspace")];
+let surfaceEpoch = 0;
+let surfaceAnimations = [];
+async function changeSurface(toHome, animate = true) {
+  const hero = $("#hero"), chrome = appChrome();
+  const wasHome = !hero.hidden;
+  const interrupted = surfaceAnimations.length > 0;
+  const current = interrupted ? [hero, ...chrome.slice(1)].map((el) => {
+    const style = getComputedStyle(el);
+    return { opacity: style.opacity, transform: style.transform };
+  }) : null;
+  const epoch = ++surfaceEpoch;
+  surfaceAnimations.forEach((animation) => animation.cancel());
+  surfaceAnimations = [];
+  hero.hidden = false;
+  chrome.forEach((el) => (el.hidden = false));
+  if ((!interrupted && wasHome === toHome) || !animate || reducedMotion.matches) {
+    hero.hidden = !toHome;
+    chrome.forEach((el) => (el.hidden = toHome));
+    document.body.classList.remove("surface-changing");
+    return;
+  }
+  scrollTo({ top: 0, behavior: "auto" });
+  document.body.classList.add("surface-changing");
+  const timing = { duration: 420, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" };
+  const heroFrames = toHome
+    ? [{ opacity: 0, transform: "translateY(-2.5vh) scale(.985)" }, { opacity: 1, transform: "none" }]
+    : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-2.5vh) scale(.985)" }];
+  const appFrames = toHome
+    ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(18px)" }]
+    : [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }];
+  if (current) heroFrames[0] = current[0];
+  surfaceAnimations = [hero.animate(heroFrames, timing), ...chrome.slice(1).map((el, i) => el.animate(current ? [current[i + 1], appFrames[1]] : appFrames, timing))];
+  await Promise.allSettled(surfaceAnimations.map((animation) => animation.finished));
+  if (epoch !== surfaceEpoch) return;
+  surfaceAnimations.forEach((animation) => animation.cancel());
+  surfaceAnimations = [];
+  hero.hidden = !toHome;
+  chrome.forEach((el) => (el.hidden = toHome));
+  document.body.classList.remove("surface-changing");
+}
 // The landing hero is home (no hash, or #home). It hides the workspace chrome; any screen link brings it back.
-function showHome() {
+async function showHome() {
+  const initial = currentTab === null;
   const fromApp = currentTab !== null && currentTab !== "home";
-  $("#hero").hidden = false;
-  appChrome().forEach((el) => (el.hidden = true));
   document.title = "BorderIQ · Recover lost deals";
   currentTab = "home";
+  await changeSurface(true, !initial);
   if (fromApp) { const h = $("#hero h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 async function route() {
   const hash = location.hash.slice(1);
-  if (hash === "" || hash === "home") { showHome(); return; }
+  if (hash === "" || hash === "home") { await showHome(); return; }
   const fromHome = currentTab === "home";
-  if (!$("#hero").hidden) { $("#hero").hidden = true; appChrome().forEach((el) => (el.hidden = false)); }
   const tab = screens.includes(hash) ? hash : "overview";
+  // Put the requested screen behind the outgoing hero before the reveal starts.
+  if (fromHome) screens.forEach((s) => { $(`#screen-${s}`).hidden = s !== tab; });
+  if (fromHome || !$("#hero").hidden) await changeSurface(false);
+  if (location.hash.slice(1) !== hash) return;
   const link = document.querySelector(`.tabs a[data-tab="${tab}"]`);
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a === link));
   document.querySelectorAll(".tabs a").forEach(a => a === link ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
