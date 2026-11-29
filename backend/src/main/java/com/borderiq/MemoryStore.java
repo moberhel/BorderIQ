@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * In-memory Store. Objects are copied in and out (via JSON) so it behaves like
@@ -26,6 +28,7 @@ public class MemoryStore implements Store {
     private final Map<String, Event> events = new LinkedHashMap<>();
     private final Map<String, Opportunity> opps = new LinkedHashMap<>();
     private final Map<String, Task> tasks = new LinkedHashMap<>();
+    private final Set<String> dismissedMatches = new HashSet<>();
     private final Map<String, String> settings = new HashMap<>();
     private final List<Activity> activity = new ArrayList<>();
 
@@ -57,6 +60,15 @@ public class MemoryStore implements Store {
         return null;
     }
     public synchronized List<Opportunity> listOpportunities() { return copyAll(opps.values()); }
+    public synchronized void deleteOpportunity(String id) {
+        opps.remove(id);
+        tasks.values().removeIf(t -> id.equals(t.opportunityId));   // a task never outlives its opportunity
+    }
+    private static String matchKey(String leadId, String vehicleId, String blocker) {
+        return leadId + "|" + vehicleId + "|" + (blocker == null ? "" : blocker);
+    }
+    public synchronized void suppressMatch(String leadId, String vehicleId, String blocker) { dismissedMatches.add(matchKey(leadId, vehicleId, blocker)); }
+    public synchronized boolean isMatchSuppressed(String leadId, String vehicleId, String blocker) { return dismissedMatches.contains(matchKey(leadId, vehicleId, blocker)); }
 
     public synchronized void saveTask(Task t) { tasks.put(t.id, copy(t)); }
     public synchronized Task getTask(String id) { return copy(tasks.get(id)); }
@@ -80,6 +92,6 @@ public class MemoryStore implements Store {
     }
 
     public synchronized void clearAll() {
-        leads.clear(); vehicles.clear(); events.clear(); opps.clear(); tasks.clear(); settings.clear(); activity.clear();
+        leads.clear(); vehicles.clear(); events.clear(); opps.clear(); tasks.clear(); dismissedMatches.clear(); settings.clear(); activity.clear();
     }
 }

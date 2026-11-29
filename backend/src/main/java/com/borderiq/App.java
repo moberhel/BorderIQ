@@ -78,6 +78,7 @@ public class App {
         routes.put("GET /api/events", (ex, b) -> svc.events());
         routes.put("POST /api/tasks/approve", (ex, b) -> svc.approveTask(required(jsonBody(b), "task_id")));
         routes.put("POST /api/opportunities/dismiss", (ex, b) -> svc.dismiss(required(jsonBody(b), "opportunity_id")));
+        routes.put("POST /api/opportunities/promote", (ex, b) -> svc.promote(required(jsonBody(b), "opportunity_id")));
         routes.put("GET /api/dashboard", (ex, b) -> svc.dashboard());
         routes.put("GET /api/leads", (ex, b) -> svc.leads());
         routes.put("GET /api/inventory", (ex, b) -> svc.inventory());

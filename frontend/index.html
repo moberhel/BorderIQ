@@ -37,13 +37,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <dialog id="api-auth-dialog" aria-labelledby="api-auth-title">
-    <form id="api-auth-form">
+    <form id="api-auth-form" novalidate>
       <h2 id="api-auth-title">Connect to BorderIQ</h2>
-      <p class="muted">Enter the API token provided by the administrator. It is kept only for this browser tab.</p>
+      <p class="muted">Enter your API token: the BORDERIQ_API_TOKEN value in the .env file. Paste only the part after the equals sign. It is kept only for this browser tab.</p>
       <label for="api-auth-token">API token
-        <input id="api-auth-token" name="api_token" type="password" autocomplete="current-password" minlength="32" required>
+        <input id="api-auth-token" name="api_token" type="password" autocomplete="current-password" minlength="32" required aria-describedby="api-auth-error">
       </label>
-      <p id="api-auth-error" class="muted small" role="alert"></p>
+      <button type="button" class="text-action" id="api-auth-show" aria-pressed="false">Show token</button>
+      <p id="api-auth-error" class="small" role="alert"></p>
       <div class="actions">
         <button class="btn primary" type="submit">Continue</button>
         <button class="btn ghost" id="api-auth-cancel" type="button">Cancel</button>
@@ -123,14 +124,13 @@
       <div class="screen-head">
         <div>
           <span class="eyebrow">Recovered opportunities</span><h1>Investigate recovered opportunities</h1>
-          <p class="muted">Old leads matched to current inventory. Review-ready means the old blocker is resolved; nothing is ever sent automatically.</p>
+          <p class="muted">Old leads matched to current inventory. Review-ready means the old blocker is resolved or a rep marked it ready; nothing is ever sent automatically.</p>
         </div>
         <div class="seg" id="status-seg" role="group" aria-label="Filter by status">
           <button type="button" aria-pressed="true" data-v="" class="active">All</button>
           <button type="button" aria-pressed="false" data-v="review_ready">Review ready</button>
           <button type="button" aria-pressed="false" data-v="dormant">Dormant</button>
           <button type="button" aria-pressed="false" data-v="approved">Approved</button>
-          <button type="button" aria-pressed="false" data-v="dismissed">Dismissed</button>
         </div>
       </div>
       <div class="split">
@@ -144,7 +144,7 @@
       <div class="screen-head">
         <div>
           <span class="eyebrow">Demo Events</span><h1>Simulate market changes</h1>
-          <p class="muted">Simulate what happens in the dealership. BorderIQ re-checks every analyzed lead on its own; nobody edits a lead's status by hand.</p>
+          <p class="muted">Simulate what happens in the dealership. BorderIQ re-checks every analyzed lead on its own. A rep can also mark a dormant opportunity review ready by hand.</p>
         </div>
       </div>
       <div class="grid-3">

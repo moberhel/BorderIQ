@@ -201,6 +201,7 @@ public class PostgresStore implements Store {
         c.put("reference_price", o.referencePrice); c.put("reference_currency", o.referenceCurrency);
         c.put("draft_message", o.draftMessage); c.put("trigger_event_id", o.triggerEventId);
         c.put("created_at", o.createdAt); c.put("updated_at", o.updatedAt);
+        c.put("manually_promoted", o.manuallyPromoted);
         upsert("opportunities", c);
     }
 
@@ -213,6 +214,7 @@ public class PostgresStore implements Store {
         o.referencePrice = dbl(rs, "reference_price"); o.referenceCurrency = rs.getString("reference_currency");
         o.draftMessage = rs.getString("draft_message"); o.triggerEventId = rs.getString("trigger_event_id");
         o.createdAt = rs.getString("created_at"); o.updatedAt = rs.getString("updated_at");
+        o.manuallyPromoted = rs.getBoolean("manually_promoted");
         return o;
     }
 
@@ -224,6 +226,19 @@ public class PostgresStore implements Store {
     }
 
     public List<Opportunity> listOpportunities() { return query("SELECT * FROM opportunities ORDER BY updated_at DESC", PostgresStore::opp); }
+
+    /** The task goes with it: tasks.opportunity_id is ON DELETE CASCADE. */
+    public void deleteOpportunity(String id) { exec("DELETE FROM opportunities WHERE id = ?", id); }
+
+    public void suppressMatch(String leadId, String vehicleId, String blocker) {
+        exec("INSERT INTO dismissed_matches (lead_id, vehicle_id, previous_blocker, dismissed_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+            leadId, vehicleId, blocker == null ? "" : blocker, Instant.now().toString());
+    }
+
+    public boolean isMatchSuppressed(String leadId, String vehicleId, String blocker) {
+        return one("SELECT 1 AS found FROM dismissed_matches WHERE lead_id = ? AND vehicle_id = ? AND previous_blocker = ?",
+            rs -> rs.getInt("found"), leadId, vehicleId, blocker == null ? "" : blocker) != null;
+    }
 
     // ------------------------------------------------------------------ tasks
 
@@ -263,6 +278,6 @@ public class PostgresStore implements Store {
     }
 
     public void clearAll() {
-        exec("TRUNCATE tasks, opportunities, events, leads, vehicles, settings, activity RESTART IDENTITY CASCADE");
+        exec("TRUNCATE tasks, opportunities, dismissed_matches, events, leads, vehicles, settings, activity RESTART IDENTITY CASCADE");
     }
 }

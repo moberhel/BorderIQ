@@ -104,6 +104,18 @@ CREATE TABLE IF NOT EXISTS opportunities (
 CREATE UNIQUE INDEX IF NOT EXISTS opportunities_one_per_combo
     ON opportunities (lead_id, vehicle_id, COALESCE(previous_blocker, ''));
 
+ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS manually_promoted BOOLEAN NOT NULL DEFAULT false;
+
+-- Dismissed matches are deleted, not kept. This key-only table remembers that a rep dismissed a
+-- lead + vehicle + blocker, so the next event does not recreate it. It is never listed anywhere.
+CREATE TABLE IF NOT EXISTS dismissed_matches (
+    lead_id          TEXT NOT NULL REFERENCES leads (id) ON DELETE CASCADE,
+    vehicle_id       TEXT NOT NULL REFERENCES vehicles (id) ON DELETE CASCADE,
+    previous_blocker TEXT NOT NULL DEFAULT '',
+    dismissed_at     TEXT NOT NULL,
+    PRIMARY KEY (lead_id, vehicle_id, previous_blocker)
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id             TEXT PRIMARY KEY,
     opportunity_id TEXT NOT NULL UNIQUE REFERENCES opportunities (id) ON DELETE CASCADE,
@@ -124,3 +136,10 @@ CREATE TABLE IF NOT EXISTS activity (
     at      TEXT NOT NULL,
     message TEXT NOT NULL
 );
+
+-- One-time clean-up of rows dismissed before dismissals were deleted: remember them, then remove them
+-- (their tasks go with them). Safe to run on every start; afterwards there is nothing left to match.
+INSERT INTO dismissed_matches (lead_id, vehicle_id, previous_blocker, dismissed_at)
+SELECT lead_id, vehicle_id, COALESCE(previous_blocker, ''), updated_at FROM opportunities WHERE status = 'dismissed'
+ON CONFLICT DO NOTHING;
+DELETE FROM opportunities WHERE status = 'dismissed';

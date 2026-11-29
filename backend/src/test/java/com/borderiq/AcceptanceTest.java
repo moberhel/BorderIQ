@@ -497,4 +497,153 @@ public class AcceptanceTest {
         assertEquals(Double.toString(1.35), store.getSetting("fx_cad_per_usd"));
         assertFalse(store.eventExists("evt-001"));
     }
+    // ---------------------------------------------------------------- dismiss removes, promote overrides
+
+    private Opportunity onlyOppFor(String leadId) {
+        List<Opportunity> l = oppsFor(leadId);
+        assertEquals(1, l.size());
+        return l.get(0);
+    }
+
+    private int readyCount() { return ((Number) svc.dashboard().get("review_ready")).intValue(); }
+
+    private static Event event(String id, String type, String vehicleId, String newValue) {
+        Event e = new Event();
+        e.id = id; e.type = type; e.vehicleId = vehicleId; e.newValue = newValue;
+        return e;
+    }
+
+    private void sellVehicle(String vehicleId) {
+        Vehicle car = store.getVehicle(vehicleId);
+        car.available = false; car.status = "sold";
+        store.saveVehicle(car);
+    }
+
+    @Test
+    public void dismissingRemovesTheOpportunityAndItsTask() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        Opportunity o = onlyOppFor("lead-001");
+        assertNotNull(store.findTaskForOpportunity(o.id));
+        int ready = readyCount();
+
+        Map<String, Object> res = svc.dismiss(o.id);
+
+        assertEquals(true, res.get("removed"));
+        assertNull("the opportunity is deleted, not marked", store.getOpportunity(o.id));
+        assertNull("its task goes with it", store.findTaskForOpportunity(o.id));
+        assertTrue(svc.opportunities().stream().noneMatch(m -> ((Opportunity) m.get("opportunity")).id.equals(o.id)));
+        assertEquals(ready - 1, readyCount());
+        assertTrue(store.recentActivity(5).stream().anyMatch(a -> a.message.startsWith("Dismissed and removed")));
+    }
+
+    @Test
+    public void aDismissedMatchIsNotRecreatedByLaterEventsOrReanalysis() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        svc.dismiss(onlyOppFor("lead-001").id);
+
+        svc.handleEvent(event("evt-price", "vehicle.price_changed", "veh-001", "300000"));
+        svc.handleEvent(event("evt-fx", "fx.updated", null, "1.40"));
+        svc.analyze("lead-001", null);
+
+        assertTrue("it stays gone", oppsFor("lead-001").isEmpty());
+        assertFalse("another buyer's match on the same car is untouched", oppsFor("lead-005").isEmpty());
+    }
+
+    @Test
+    public void dismissingTwiceOrDismissingAnUnknownIdIsA404() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        String id = onlyOppFor("lead-001").id;
+        svc.dismiss(id);
+        assertEquals(404, assertThrows(ApiException.class, () -> svc.dismiss(id)).status);
+        assertEquals(404, assertThrows(ApiException.class, () -> svc.dismiss("opp-nope")).status);
+    }
+
+    @Test
+    public void anApprovedOpportunityCannotBeDismissed() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        Opportunity o = onlyOppFor("lead-001");
+        svc.approveTask(store.findTaskForOpportunity(o.id).id);
+        assertEquals(409, assertThrows(ApiException.class, () -> svc.dismiss(o.id)).status);
+        assertEquals("approved", store.getOpportunity(o.id).status);
+    }
+
+    @Test
+    public void resettingForgetsDismissals() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        svc.dismiss(onlyOppFor("lead-001").id);
+        svc.reset();
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        assertEquals("review_ready", onlyOppFor("lead-001").status);
+    }
+
+    @Test
+    public void markingADormantOpportunityReviewReadyCreatesItsTaskAndKeepsTheBlockers() {
+        importAndAnalyzeAll();
+        Opportunity dormant = onlyOppFor("lead-004");   // McLaren 720S: a condition blocker, so the rules leave it dormant
+        assertEquals("dormant", dormant.status);
+        assertNull(store.findTaskForOpportunity(dormant.id));
+
+        Map<String, Object> res = svc.promote(dormant.id);
+
+        Opportunity o = store.getOpportunity(dormant.id);
+        assertEquals("review_ready", o.status);
+        assertTrue(o.manuallyPromoted);
+        assertTrue("the blockers the rules found stay visible",
+            o.remainingBlockers.stream().anyMatch(s -> s.contains("not price or availability")));
+        Task t = store.findTaskForOpportunity(o.id);
+        assertEquals("open", t.status);
+        assertEquals(t.id, ((Task) res.get("task")).id);
+        assertTrue(Json.write(o).contains("\"manually_promoted\":true"));
+        assertEquals("it can be approved like any other", "approved", ((Task) svc.approveTask(t.id).get("task")).status);
+    }
+
+    @Test
+    public void aHandPromotedOpportunityStaysReviewReadyAcrossLaterEvents() {
+        importAndAnalyzeAll();
+        String id = onlyOppFor("lead-004").id;
+        svc.promote(id);
+
+        svc.handleEvent(event("evt-fx", "fx.updated", null, "1.50"));
+
+        Opportunity o = store.getOpportunity(id);
+        assertEquals("review_ready", o.status);
+        assertTrue(o.manuallyPromoted);
+        assertEquals("no duplicate task", 1, store.listTasks().stream().filter(t -> t.opportunityId.equals(id)).count());
+    }
+
+    @Test
+    public void aHandPromotedOpportunityFallsBackWhenTheVehicleStopsMatching() {
+        importAndAnalyzeAll();
+        String id = onlyOppFor("lead-004").id;
+        svc.promote(id);
+        sellVehicle("veh-004");
+
+        svc.handleEvent(event("evt-price", "vehicle.price_changed", "veh-004", "250000"));
+
+        Opportunity o = store.getOpportunity(id);
+        assertEquals("dormant", o.status);
+        assertFalse("the override ends with the match", o.manuallyPromoted);
+    }
+
+    @Test
+    public void onlyDormantOpportunitiesWithAnAvailableVehicleCanBeMarkedReviewReady() {
+        importAndAnalyzeAll();
+        svc.handleEvent(reservedVehicleArrival("evt-001", "veh-001"));
+        Opportunity ready = onlyOppFor("lead-001");
+        assertEquals("already review ready", 409, assertThrows(ApiException.class, () -> svc.promote(ready.id)).status);
+        assertEquals(404, assertThrows(ApiException.class, () -> svc.promote("opp-nope")).status);
+        svc.approveTask(store.findTaskForOpportunity(ready.id).id);
+        assertEquals("approved", 409, assertThrows(ApiException.class, () -> svc.promote(ready.id)).status);
+
+        String dormant = onlyOppFor("lead-004").id;
+        sellVehicle("veh-004");
+        assertEquals("the car is sold", 409, assertThrows(ApiException.class, () -> svc.promote(dormant)).status);
+        assertEquals("dormant", store.getOpportunity(dormant).status);
+    }
 }
