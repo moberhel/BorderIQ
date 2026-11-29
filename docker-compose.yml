@@ -26,6 +26,7 @@ services:
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-}
       ANTHROPIC_NOTE_PROCESSING_ENABLED: ${ANTHROPIC_NOTE_PROCESSING_ENABLED:-false}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BORDERIQ_MODEL: ${BORDERIQ_MODEL:-claude-sonnet-5-5}
     depends_on:
       db:
         condition: service_healthy
