@@ -260,7 +260,7 @@ and product development.
 <div align="center">
 <table><tr>
 <td align="center" width="220"><a href="https://github.com/m3gat3x"><img src="https://github.com/m3gat3x.png?size=160" width="90" alt="Ali Nadery"/></a><br><br><strong>Ali Nadery</strong><br><sub>Full-Stack Developer</sub><br><br><a href="https://github.com/m3gat3x"><img src="https://img.shields.io/badge/m3gat3x-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"/></a></td>
-<td align="center" width="220"><a href="https://github.com/bev89227"><img src="https://github.com/bev89227.png?size=160" width="90" alt="Ashley"/></a><br><br><strong>Ashley [Last Name]</strong><br><sub>Full-Stack Developer</sub><br><br><a href="https://github.com/bev89227"><img src="https://img.shields.io/badge/bev89227-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"/></a></td>
+<td align="center" width="220"><a href="https://github.com/bev89227"><img src="https://github.com/bev89227.png?size=160" width="90" alt="Ashley"/></a><br><br><strong>Ashley Helian</strong><br><sub>Full-Stack Developer</sub><br><br><a href="https://github.com/bev89227"><img src="https://img.shields.io/badge/bev89227-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"/></a></td>
 <td align="center" width="220"><a href="https://github.com/TheChadPriest"><img src="https://github.com/TheChadPriest.png?size=160" width="90" alt="Chad Priest"/></a><br><br><strong>Chad Priest</strong><br><sub>Business &amp; Product Lead</sub><br><br><a href="https://github.com/TheChadPriest"><img src="https://img.shields.io/badge/TheChadPriest-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"/></a></td>
 </tr></table>
 <table><tr>
