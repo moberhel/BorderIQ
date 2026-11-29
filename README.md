@@ -2,6 +2,8 @@
 
 **Give dead deals a second life.** BorderIQ restores old dealership CRM records, interprets why each customer never bought, and flags when a change (a car arrives, a price drops, FX moves) makes the deal worth revisiting.
 
+Built by **Team CAMDA** at **BC Hacks 2026 — AFTERLIFE**
+
 Stack: **Java 21** backend · **plain JavaScript** frontend · **PostgreSQL**.
 All application and demo data is synthetic.
 
@@ -210,3 +212,21 @@ The PostgreSQL integration test verifies lead persistence and upserts across sto
 ## Out of scope (on purpose)
 
 Customs or landed cost, import eligibility, real messaging, login, real VaultDrive integration. The USD figure is only a reference conversion: CAD price ÷ CAD per USD.
+
+## Team CAMDA
+
+Built at **BC Hacks 2026 — AFTERLIFE**
+
+BorderIQ was developed by Team CAMDA, combining software
+engineering, artificial intelligence, business strategy,
+and product development.
+
+### Team Members
+
+| Name | Role |
+|---|---|
+| Ali Nadery | Full-Stack Developer |
+| Ashley [Last Name] | Full-Stack Developer |
+| Chad Priest | Business & Product Lead |
+| Divine Osas-Egbe | Full-Stack Developer |
+| Max Oberhellman | Lead Developer |
