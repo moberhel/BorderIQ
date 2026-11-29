@@ -36,6 +36,31 @@
   </header>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="api-auth-dialog" aria-labelledby="api-auth-title">
+    <form id="api-auth-form">
+      <h2 id="api-auth-title">Connect to BorderIQ</h2>
+      <p class="muted">Enter the API token provided by the administrator. It is kept only for this browser tab.</p>
+      <label for="api-auth-token">API token
+        <input id="api-auth-token" name="api_token" type="password" autocomplete="current-password" minlength="32" required>
+      </label>
+      <p id="api-auth-error" class="muted small" role="alert"></p>
+      <div class="actions">
+        <button class="btn primary" type="submit">Continue</button>
+        <button class="btn ghost" id="api-auth-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="ai-consent-dialog" aria-labelledby="ai-consent-title">
+    <form id="ai-consent-form">
+      <h2 id="ai-consent-title">Confirm AI note processing</h2>
+      <p class="muted">Analyzing notes sends CRM notes and vehicle interests to Anthropic. Confirm that you have authority to process these records and have reviewed the applicable data-processing terms. Contact permission is separate from AI processing consent.</p>
+      <p id="ai-consent-error" class="muted small" role="alert"></p>
+      <div class="actions">
+        <button class="btn primary" type="submit">I understand, analyze notes</button>
+        <button class="btn ghost" id="ai-consent-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <main id="workspace" tabindex="-1">
     <!-- 1. OVERVIEW -->

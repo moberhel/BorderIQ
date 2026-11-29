@@ -77,7 +77,36 @@ async function busy(btn, fn) {
   catch (e) { toast(`${e.message} Review the inputs and try the action again.`, "error"); }
 }
 
-const errorBox = (e) => `<div class="error-box" role="alert">${esc(e.message)} Check the connection and <button class="btn" onclick="route()">retry</button>.</div>`;
+const errorBox = (e) => `<div class="error-box" role="alert">${esc(e.message)} Check the connection and <button class="btn" type="button" data-retry>retry</button>.</div>`;
+
+function confirmAiProcessing() {
+  const dialog = $("#ai-consent-dialog");
+  const form = $("#ai-consent-form");
+  const cancel = $("#ai-consent-cancel");
+  return new Promise((resolve) => {
+    const finish = (accepted) => {
+      form.removeEventListener("submit", submit);
+      dialog.removeEventListener("cancel", cancelDialog);
+      cancel.removeEventListener("click", cancelClick);
+      if (dialog.open) dialog.close();
+      resolve(accepted);
+    };
+    const submit = (event) => { event.preventDefault(); finish(true); };
+    const cancelDialog = (event) => { event.preventDefault(); finish(false); };
+    const cancelClick = () => finish(false);
+    form.addEventListener("submit", submit);
+    dialog.addEventListener("cancel", cancelDialog);
+    cancel.addEventListener("click", cancelClick);
+    dialog.showModal();
+  });
+}
+
+document.addEventListener("click", (ev) => {
+  const target = ev.target instanceof Element ? ev.target.closest("[data-retry], [data-clear-filter]") : null;
+  if (!target) return;
+  if (target.hasAttribute("data-retry")) route();
+  else $("#status-seg [data-v='']").click();
+});
 
 // ---------------------------------------------------------------- router
 const screens = ["overview", "import", "opportunities", "demo"];
@@ -297,6 +326,8 @@ function leadRow(l) {
 }
 
 $("#analyze-btn").addEventListener("click", (ev) => busy(ev.target, async () => {
+  const { ai_enabled: aiEnabled } = await api.health();
+  if (aiEnabled && !(await confirmAiProcessing())) return;
   const leads = await api.leads();
   setFlow("analyzing");
   const bar = $("#progress-bar"); $("#progress").hidden = false; $("#progress").setAttribute("aria-valuenow", "0");
@@ -376,7 +407,7 @@ function renderOppTable(animate = false, reveal = false) {
       <td>${money(x.vehicle.price_cad)}${x.opportunity.reference_currency && x.opportunity.reference_currency !== "CAD"
         ? `<div class="muted small">≈ ${money(x.opportunity.reference_price, x.opportunity.reference_currency)}</div>` : ""}</td>
       <td>${statusPill(x.opportunity.status)}</td></tr>`).join("")}</tbody></table>
-    ${rows.length ? "" : `<p class="muted">No opportunities with this status. <button class="text-action" onclick="document.querySelector('#status-seg [data-v=\"\"]').click()">Clear status filter</button></p>`}`;
+    ${rows.length ? "" : `<p class="muted">No opportunities with this status. <button class="text-action" type="button" data-clear-filter>Clear status filter</button></p>`}`;
   if (animate) enterAll(document.querySelectorAll("#opp-table tbody tr"), { y: 6, blur: 4, stagger: 28 });
   document.querySelectorAll("#opp-table th.sortable").forEach((h) => h.addEventListener("click", () => {
     sortDir = sortKey === h.dataset.sort ? -sortDir : 1; sortKey = h.dataset.sort; pager.opps.page = 1; renderOppTable();

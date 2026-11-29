@@ -23,6 +23,6 @@ public final class Json {
 
     public static <T> T read(String s, Class<T> type) {
         try { return MAPPER.readValue(s, type); }
-        catch (JsonProcessingException e) { throw new ApiException(400, "Invalid JSON: " + e.getOriginalMessage()); }
+        catch (JsonProcessingException e) { throw new ApiException(400, "Invalid JSON request."); }
     }
 }
