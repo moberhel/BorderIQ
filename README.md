@@ -142,7 +142,9 @@ Task `outreach`: `simulated_queued` only when contact permission is `permitted`;
 
 ## Tests
 
-`cd backend && mvn test` runs 18 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+`cd backend && mvn test` runs 35 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+
+One PostgreSQL integration test checks that lead data—including dates and JSON fields—survives an upsert and can be read through a separate store instance. It runs only when `BORDERIQ_TEST_DATABASE_URL`, `BORDERIQ_TEST_DB_USER`, and `BORDERIQ_TEST_DB_PASSWORD` are set. Use a dedicated disposable database whose name ends in `_test`; the test creates the schema and deletes its own test lead.
 
 ## Out of scope (on purpose)
 
