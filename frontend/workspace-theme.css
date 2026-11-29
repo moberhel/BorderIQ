@@ -1,0 +1,119 @@
+/* Workspace theme: the landing hero's UI language applied to every workspace screen.
+   Pure black, white outline controls, Poppins, ExtraBold headlines, outlined numerals, 1.5px lines, and the hero's
+   interaction motion: nav underline wipe (.35s ease), outline-button and round-arrow invert (.25s ease).
+   Loaded after styles.css; it overrides tokens and the components whose shape differs. Timings and values are
+   measured against the hero in .reanimate/landing-ui (spec.md). */
+
+:root {
+  --pad-x: clamp(20px, 6.95vw, 120px);          /* the hero's page edge */
+  --bg: #000; --surface: #000; --surface-2: #111; --surface-3: #1c1c1c;
+  --text: #fff; --text-2: #d0d0d0; --muted: #a6a6a6; --line: #2b2b2b;
+  --control-border: rgba(255, 255, 255, .85);   /* the hero's outline */
+  --accent: #fff; --accent-hover: #e9e9e9; --accent-soft: #151515;
+  --focus: #fff; --button-fill: #fff; --button-ink: #000;
+  --positive: #8ed3ac; --positive-soft: #0d1d15; --warning: #e0c18c; --warning-soft: #201a0f;
+  --danger: #f3a69f; --danger-soft: #241212;
+  --radius: 8px; --radius-ctl: 6px;
+  --sans: 'Poppins', sans-serif; --serif: var(--sans);
+  --hairline: rgba(255, 255, 255, .8);          /* the hero's 1.5px lines */
+}
+body { background: #000; }
+
+/* ---- type: ExtraBold headline, light subhead */
+h1 { font-family: var(--sans); font-weight: 800; font-size: clamp(2.25rem, 4vw, 3.75rem); line-height: 1.05; letter-spacing: -0.02em; color: #e9e9e9; }
+h2 { font-weight: 600; }
+.eyebrow { color: rgba(255, 255, 255, .7); font-weight: 500; }
+.screen-head p { font-weight: 300; font-size: clamp(1rem, 1.2vw, 1.2rem); line-height: 1.5; letter-spacing: -0.01em; color: rgba(255, 255, 255, .8); }
+.skeleton { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
+main { max-inline-size: none; padding-inline: var(--pad-x); }
+
+/* ---- top bar: the hero's nav (logo at the page edge, white links with an underline wipe) */
+.topbar { background: #000; padding: 16px var(--pad-x) 12px; border-block-end: 1px solid var(--line);
+  /* row 1 is the hero's nav (logo left, screen links right); utilities sit on a thinner row 2 */
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand tabs" "brand tools"; column-gap: 48px; row-gap: 2px; align-items: center; }
+.topbar .brand { grid-area: brand; }
+.topbar .tabs { grid-area: tabs; flex-wrap: nowrap; }
+.topbar .top-right { grid-area: tools; justify-content: flex-end; gap: 12px; }
+.brand-home img { inline-size: auto; block-size: 40px; }
+.topbar .tabs { gap: clamp(20px, 3vw, 48px); justify-content: flex-end; }
+.topbar .tabs a { white-space: nowrap; }
+.topbar .tabs a,
+.seg button { position: relative; display: inline-block; min-block-size: 0; line-height: 1.4;   /* 1.4em = Poppins' content height: text fills its line */
+  padding: calc((44px - 1.4em) / 2) 0;                                                                /* …and padding makes the 44px target */
+  border-radius: 0; background: none; box-shadow: none; text-decoration: none; }
+.topbar .tabs a { color: #fff; font-size: 15px; font-weight: 500; }
+.topbar .tabs a:hover { background: none; }
+.topbar .tabs a::after,
+.seg button::after,
+.motion-demo-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc((44px - 1.4em) / 2 - 4px); height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .35s ease; }
+.topbar .tabs a:hover::after, .topbar .tabs a:focus-visible::after,
+.seg button:hover::after, .seg button:focus-visible::after,
+.motion-demo-link:hover::after, .motion-demo-link:focus-visible::after { transform: scaleX(1); transform-origin: left; }
+.topbar .tabs a.active::after, .seg button.active::after { visibility: hidden; }   /* the sliding indicator draws it */
+/* the liquid indicator keeps its two springs; it is drawn as the hero's 1px underline */
+.topbar .tabs .liquid-ind, .seg .liquid-ind { background: transparent; border: 0; border-radius: 0; line-height: 1.4; }
+.topbar .tabs .liquid-ind { font-size: 15px; }
+.seg .liquid-ind { font-size: 15px; }
+.topbar .tabs .liquid-ind::after, .seg .liquid-ind::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc((44px - 1.4em) / 2 - 4px); height: 1px; background: #fff; }
+.motion-demo-link { position: relative; display: inline-block; line-height: 1.4; color: #fff; text-decoration: none; font-size: 15px; white-space: nowrap; }
+.motion-demo-link::after { bottom: -4px; }   /* inline link, like the hero's: 1px line 3px under the text */
+.badge { background: transparent; border: 1px solid rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .75); border-radius: 999px; }
+
+/* ---- buttons: the hero's outline CTA; hover inverts (.25s), press keeps the workspace's scale */
+.btn, .cmdk-trigger { min-block-size: 48px; padding: 0 15px; border: 1.5px solid var(--control-border); border-radius: 6px;
+  background: rgba(0, 0, 0, .15); color: #fff; font-size: 14px; font-weight: 400; line-height: 1.4;
+  transition: background .25s, color .25s, transform 150ms ease-out; }
+.btn:hover:not(:disabled), .cmdk-trigger:hover { background: #fff; color: #000; }
+.btn.ghost { background: rgba(0, 0, 0, .15); }
+.btn.primary { background: #fff; border-color: #fff; color: #000; font-weight: 500; }
+.btn.primary:hover:not(:disabled) { background: rgba(0, 0, 0, .15); color: #fff; }
+.cmdk-trigger { min-block-size: 40px; font-size: 13px; }
+.text-action { color: #fff; }
+
+/* ---- status filter: the hero's links, with the indicator as underline */
+.seg { background: transparent; padding: 0; gap: clamp(16px, 2.5vw, 36px); border-radius: 0; }
+.seg button { color: rgba(255, 255, 255, .7); font-size: 15px; font-weight: 500; transition: color .25s; }   /* the hero's nav link size */
+.seg button:hover, .seg button.active { color: #fff; }
+
+/* ---- pagination: the hero's round arrows, and its hollow ring for the current page */
+.pager-btn { min-inline-size: 38px; min-block-size: 38px; border-radius: 50%; border: 1.5px solid transparent; color: #fff; transition: background .25s, color .25s; }
+.pager-btn:hover:not(:disabled) { background: #fff; color: #000; }
+.pager-btn[aria-current=page] { background: transparent; border-color: #fff; color: #fff; }
+.pager-btn[data-go=prev], .pager-btn[data-go=next] { inline-size: 38px; block-size: 38px; padding: 0; display: grid; place-items: center; border: 2.5px solid #fff; background: transparent; }
+.pager-btn[data-go=prev]:hover:not(:disabled), .pager-btn[data-go=next]:hover:not(:disabled) { background: #fff; color: #000; }
+.pager-btn svg { inline-size: 18px; block-size: 18px; }
+.pager-btn:disabled { opacity: .35; }
+.pager { border-block-start: 1.5px solid var(--hairline); }
+
+/* ---- numbers: the hero's outlined numeral */
+.kpi-value, .comparison-number { color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .9); font-weight: 400; letter-spacing: -0.02em; }
+.kpi-value { font-size: clamp(1.75rem, 2.4vw, 2.5rem); line-height: 1.1; }
+.comparison-number { font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.05; }
+.kpi.good .kpi-value, #kpis .kpi:nth-child(4) .kpi-value { color: transparent; }
+.kpi.good .kpi-value { -webkit-text-stroke-color: var(--positive); }
+.kpi.bad .kpi-value { color: transparent; -webkit-text-stroke-color: var(--danger); }
+.before-after .card:last-child { border-block-start: 1.5px solid var(--hairline); }
+
+/* ---- surfaces */
+th { background: #000; }
+.selected { background: #151515; box-shadow: inset 2px 0 0 #fff; }
+.note-row td { background: #0a0a0a; }
+.pill, .flag { background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: .15rem .6rem; }
+.pill.review_ready, .pill.approved, .pill.dormant { background: transparent; }
+.toast { background: #000; border: 1.5px solid var(--control-border); border-radius: 6px; box-shadow: none; }
+dialog { background: #000; color: #fff; border: 1.5px solid var(--control-border); border-radius: 8px; }
+dialog::backdrop { background: rgba(0, 0, 0, .72); }
+.drop { background: #000; border: 1.5px dashed rgba(255, 255, 255, .55); }
+.drop:hover, .drop.over { border-color: #fff; background: #0a0a0a; }
+
+/* headings that the app focuses in code (tabindex -1, for screen readers) are not controls: no ring */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+/* the status sits on the name's first line instead of stretching to the row */
+.detail-head .pill { align-self: flex-start; }
+
+@media (max-width: 960px) {
+  .topbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "tabs" "tools"; row-gap: 8px; }
+  .topbar .tabs { justify-content: flex-start; overflow-x: auto; }
+  .topbar .top-right { justify-content: flex-start; flex-wrap: wrap; }
+}
