@@ -11,6 +11,12 @@ BorderIQ is a standalone prototype proposed as an optional historical-opportunit
 
 This is a proposal, not a confirmed partnership or production integration: no VaultDrive API, credentials, or dealership data access has been established. Before integration, validate feature overlap and approved interfaces; then test in shadow mode with authorized, de-identified data and human-reviewed labels. Any controlled pilot should measure incremental sales against a comparison group, alongside privacy, permission, and operating-cost outcomes.
 
+### Historical CRM and email ingestion (proposed; not implemented)
+
+Today BorderIQ imports CSV files only; `POST /api/import` accepts CSV text (or JSON containing CSV). It does not connect to legacy CRM systems or mailboxes.
+
+An authorized migration could use a legacy CRM's documented export/API and an email provider's approved, read-only API, limited to explicitly approved accounts, date ranges, and relevant folders. Map CRM contacts and selected email evidence into BorderIQ's normalized lead fields while preserving source IDs, timestamps, and original notes. Validate records and deduplicate on stable source identifiers or email; flag uncertain matches for human review. Keep missing contact permission as `unknown` and treat permission to process data separately from permission to contact. Until secure connectors are designed and reviewed, export the normalized, reviewed records to CSV and use the existing importer. The workflow should enforce least-privilege access, auditability, and agreed retention/deletion rules; it must not send email.
+
 ---
 
 ## Run it with Docker
