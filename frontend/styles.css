@@ -840,6 +840,10 @@ dd {
   outline:1px solid #ffffff1a;
   outline-offset:-1px
 }
+.vimg-credit { display:none; position:absolute; z-index:1; inset:auto auto 8px 8px; padding:3px 7px; border-radius:3px; background:rgba(0,0,0,.82); color:#fff; font-size:10px; line-height:1.4; text-decoration:none; }
+.vimg img + .vimg-credit { display:block; }
+.vimg-thumb .vimg-credit { display:none!important; }
+.vimg-credit:focus-visible { outline:2px solid #fff; }
 .vimg-thumb {
   inline-size:64px;
   flex:0 0 64px;

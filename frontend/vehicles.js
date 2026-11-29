@@ -1,6 +1,5 @@
-// Vehicle imagery. If a photo exists at img/vehicles/<make>-<model>.jpg it is shown;
-// otherwise a neutral studio render stands in until a photo is added.
-// To use real photography, drop files named like: porsche-911-turbo-s.jpg, lamborghini-urus.jpg
+// Representative model photos are shown where available; the neutral render
+// remains as a fallback. Photo sources and licenses: photo-credits.html.
 
 const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const SUVS = ["urus", "cullinan", "g-63", "g63", "cayenne", "bentayga", "range-rover", "escalade", "purosangue", "dbx"];
@@ -43,5 +42,5 @@ function silhouette(v) {
 function vehicleImg(v, size = "thumb") {
   if (!v) return "";
   const src = `img/vehicles/${slug(v.make)}-${slug(v.model)}.jpg`;
-  return `<div class="vimg vimg-${size}">${silhouette(v)}<img src="${src}" alt="${esc(v.make)} ${esc(v.model)}" loading="lazy"></div>`;
+  return `<div class="vimg vimg-${size}">${silhouette(v)}<img src="${src}" alt="Representative photo of a ${esc(v.make)} ${esc(v.model)}; not the inventory vehicle" loading="lazy"><a class="vimg-credit" href="photo-credits.html" target="_blank" rel="noopener">Model photo · credits ↗</a></div>`;
 }
