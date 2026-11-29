@@ -4,3 +4,6 @@ backend/target/
 .idea/
 .vscode/
 .DS_Store
+
+# reanimate evidence (captures, compare sheets)
+.reanimate/

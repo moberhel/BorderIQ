@@ -37,6 +37,8 @@ function pageList(page, pages) {   // always at most 7 slots, so the pager never
   if (page >= pages - 3) return [1, "…", ...all(pages - 4, pages)];
   return [1, "…", page - 1, page, page + 1, "…", pages];
 }
+// The landing hero's arrow icons (same paths and stroke), used on the pager's round Previous / Next buttons.
+const PAGER_ARROW = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 function pagerHtml(key, info) {
   const c = PAGER[key], st = pager[key];
   if (info.total <= c.sizes[0]) return "";   // everything fits on the smallest page
@@ -44,7 +46,7 @@ function pagerHtml(key, info) {
   return `<nav class="pager" aria-label="${c.label} pages" data-pager="${key}">
     <p class="pager-range" role="status">Showing ${info.from + 1}–${info.to} of ${info.total} ${c.noun}</p>
     <label class="pager-size">Per page <select name="${key}_page_size" data-pager-size>${c.sizes.map((n) => `<option${n === st.size ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-    <div class="pager-nav">${go("prev", "Previous page", "‹", info.page === 1)}${pageList(info.page, info.pages).map((n) => n === "…" ? `<span class="pager-gap" aria-hidden="true">…</span>` : go(n, `Page ${n}`, n)).join("")}<span class="pager-pos" aria-hidden="true">of ${info.pages}</span>${go("next", "Next page", "›", info.page === info.pages)}</div>
+    <div class="pager-nav">${go("prev", "Previous page", PAGER_ARROW("M19 12H5M11 6l-6 6 6 6"), info.page === 1)}${pageList(info.page, info.pages).map((n) => n === "…" ? `<span class="pager-gap" aria-hidden="true">…</span>` : go(n, `Page ${n}`, n)).join("")}<span class="pager-pos" aria-hidden="true">of ${info.pages}</span>${go("next", "Next page", PAGER_ARROW("M5 12h14M13 6l6 6-6 6"), info.page === info.pages)}</div>
   </nav>`;
 }
 function changePage(key, focusSel) {
@@ -112,8 +114,22 @@ document.addEventListener("click", (ev) => {
 const screens = ["overview", "import", "opportunities", "demo"];
 const navInd = liquidIndicator($(".tabs"));
 let currentTab = null;
+const appChrome = () => [$(".skip"), $(".topbar"), $("#workspace")];
+// The landing hero is home (no hash, or #home). It hides the workspace chrome; any screen link brings it back.
+function showHome() {
+  const fromApp = currentTab !== null && currentTab !== "home";
+  $("#hero").hidden = false;
+  appChrome().forEach((el) => (el.hidden = true));
+  document.title = "BorderIQ · Recover lost deals";
+  currentTab = "home";
+  if (fromApp) { const h = $("#hero h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
 async function route() {
-  const tab = screens.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  const hash = location.hash.slice(1);
+  if (hash === "" || hash === "home") { showHome(); return; }
+  const fromHome = currentTab === "home";
+  if (!$("#hero").hidden) { $("#hero").hidden = true; appChrome().forEach((el) => (el.hidden = false)); }
+  const tab = screens.includes(hash) ? hash : "overview";
   const link = document.querySelector(`.tabs a[data-tab="${tab}"]`);
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a === link));
   document.querySelectorAll(".tabs a").forEach(a => a === link ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -125,7 +141,7 @@ async function route() {
     if (currentTab !== tab) return;                 // a newer navigation won
     screens.forEach((s) => { const el = $(`#screen-${s}`); el.hidden = s !== tab; el.getAnimations().forEach((a) => a.cancel()); });
     const screen = $(`#screen-${tab}`);
-    const heading = screen.querySelector("h1"); document.title = heading.textContent + " · BorderIQ"; heading.tabIndex = -1; if (prev) heading.focus();
+    const heading = screen.querySelector("h1"); document.title = heading.textContent + " · BorderIQ"; heading.tabIndex = -1; if (prev || fromHome) heading.focus();
     if (!prev) enter(screen.querySelector(".screen-head"));
     enterAll(screen.querySelectorAll(":scope > .card, :scope > .grid-2 > .card, :scope > .grid-3 > .card, :scope > .split > .card, :scope > .seg"), { delay: 40, stagger: 45 });
   }
@@ -589,6 +605,7 @@ rubberSlider($("#fx-rate"));
 const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const go = (tab) => () => (location.hash = tab);
 const palette = commandPalette(() => [
+  { label: "Home", hint: "Go to", icon: ICON("M4 11l8-7 8 7M6 9.5V20h12V9.5"), run: go("home") },
   { label: "Overview", hint: "Go to", icon: ICON("M4 13h6V4H4zM14 20h6v-9h-6zM14 4h6v3h-6zM4 20h6v-3H4z"), run: go("overview") },
   { label: "Legacy import", hint: "Go to", icon: ICON("M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"), run: go("import") },
   { label: "Recovered opportunities", hint: "Go to", icon: ICON("M4 17l5-5 4 4 7-8M14 8h6v6"), run: go("opportunities") },

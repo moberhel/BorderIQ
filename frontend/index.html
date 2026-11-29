@@ -6,15 +6,42 @@
   <title>BorderIQ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="workspace-theme.css">
   <link rel="icon" type="image/png" sizes="64x64" href="img/brand/favicon.png">
 </head>
 <body>
+  <!-- Landing hero (hero.js / hero.css). Shown for #home or no hash; every workspace screen stays one link away. -->
+  <section class="hero" id="hero" hidden aria-label="BorderIQ">
+    <canvas id="scene" role="img" aria-label="Rotatable glass cube. Drag to rotate."></canvas>
+    <div class="ui">
+      <h1 class="sr-only">Recover lost deals</h1>
+      <p class="hero-fallback" aria-hidden="true">Recover<br>Lost<br>Deals</p>
+      <header class="nav">
+        <a href="#home" class="logo" aria-label="BorderIQ home"><img src="img/brand/borderiq.png" alt="" width="214" height="40"></a>
+        <ul class="nav-links"><li><a href="#overview">Recovery desk</a></li><li><a href="#demo">Market simulator</a></li><li><a href="#opportunities">Opportunities</a></li></ul>
+      </header>
+      <div class="arrows">
+        <button class="arrow" id="prev" type="button" aria-label="Turn the cube left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button class="arrow" id="next" type="button" aria-label="Turn the cube right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <nav class="dots" aria-label="Slides"><button class="dot" type="button" aria-label="Slide 1" aria-pressed="false"></button><button class="dot active" type="button" aria-label="Slide 2" aria-pressed="true"></button><button class="dot" type="button" aria-label="Slide 3" aria-pressed="false"></button></nav>
+      <p class="tagline">Give dead deals<br>a second <strong>life.</strong></p>
+      <div class="cta-row">
+        <a href="#import" class="cta">Restore a CRM file</a>
+        <span class="cta-line"></span>
+        <span class="count" aria-hidden="true">00</span>
+        <span class="sr-only" id="hero-count-label"></span>
+      </div>
+      <div class="loader" id="loader">Loading</div>
+    </div>
+  </section>
 <a class="skip" href="#workspace">Skip to workspace</a>
   <header class="topbar">
     <div class="brand">
-      <a href="#overview" class="brand-home" aria-label="BorderIQ recovery desk">
+      <a href="#home" class="brand-home" aria-label="BorderIQ home">
         <img src="img/brand/borderiq.png" alt="BorderIQ" width="857" height="160">
       </a>
       <div class="brand-sub">August Luxury Motorcars · Recovery workspace</div>
@@ -186,5 +213,6 @@
   <script src="motion.js"></script>
   <script src="vehicles.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="hero.js"></script>
 </body>
 </html>

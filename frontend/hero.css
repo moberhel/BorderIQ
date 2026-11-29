@@ -1,0 +1,90 @@
+/* BorderIQ landing hero: a rotatable glass cuboid refracting the headline (see hero.js).
+   Every rule is scoped to #hero so the hero and the workspace styles never leak into each other.
+   The app's global a / p / strong / ul rules are reset here. */
+
+#hero {
+  --bg: #000;
+  --fg: #fff;
+  --pad-x: clamp(20px, 6.95vw, 120px);
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#hero[hidden] { display: none; }
+#hero p, #hero ul { margin: 0; padding: 0; max-inline-size: none; }
+
+#hero #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#hero #scene.dragging { cursor: grabbing; }
+#hero .ui { position: absolute; inset: 0; pointer-events: none; z-index: 2; }   /* drags pass through to the canvas */
+#hero .ui a, #hero .ui button { pointer-events: auto; }
+#hero .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- nav */
+#hero .nav { position: absolute; top: clamp(24px, 4.7vh, 40px); left: var(--pad-x); right: var(--pad-x); display: flex; align-items: center; justify-content: space-between; }
+#hero .logo { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-size: 15px; letter-spacing: -0.01em; }
+#hero .logo img { display: block; height: 40px; width: auto; }
+#hero .nav-links { display: flex; gap: clamp(20px, 4.1vw, 60px); list-style: none; }
+#hero .nav-links a { color: #fff; text-decoration: none; font-size: 15px; font-weight: 500; position: relative; white-space: nowrap; }
+#hero .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .35s ease; }
+#hero .nav-links a:hover::after, #hero .nav-links a:focus-visible::after { transform: scaleX(1); transform-origin: left; }
+
+/* ---- arrows (top-right, left of the dots column) */
+#hero .arrows { position: absolute; top: 18.9%; left: 76.7%; display: flex; gap: 32px; transform: translate(-19px, -50%); }
+#hero .arrow { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2.5px solid #fff; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; transition: background .25s, color .25s; }
+#hero .arrow svg { width: 18px; height: 18px; }
+#hero .arrow:hover { background: #fff; color: #000; }
+
+/* ---- pagination dots (vertical, right edge) */
+#hero .dots { position: absolute; right: calc(var(--pad-x) - 7px); top: 49.4%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 33px; }
+#hero .dot { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #fff; cursor: pointer; transition: background .25s; }
+#hero .dot.active { background: transparent; }   /* active = hollow ring */
+
+/* ---- tagline (bottom-left) */
+#hero .tagline { position: absolute; left: var(--pad-x); bottom: clamp(40px, 7.5vh, 70px); font-size: clamp(24px, 2.65vw, 44px); line-height: 1.2; font-weight: 300; letter-spacing: -0.01em; }
+#hero .tagline strong { font-weight: 700; display: block; }
+
+/* ---- CTA row: button, a line, then a giant outlined count bleeding off the right edge */
+#hero .cta-row { position: absolute; left: 45.6%; right: -1vw; top: 88.7%; transform: translateY(-50%); display: flex; align-items: center; }
+#hero .cta { flex: none; padding: 0 15px; height: 48px; display: inline-flex; align-items: center; border: 1.5px solid rgba(255, 255, 255, .85); border-radius: 6px; background: rgba(0, 0, 0, .15); color: #fff; font-size: 14px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background .25s, color .25s; }
+#hero .cta:hover { background: #fff; color: #000; }
+#hero .cta-line { flex: 1; height: 1.5px; background: rgba(255, 255, 255, .8); min-width: 40px; }
+#hero .count { flex: none; font-size: clamp(140px, 19.8vw, 360px); font-weight: 400; line-height: 1; letter-spacing: -0.02em; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .9); transform: translateY(6%); user-select: none; }
+
+/* ---- loader */
+#hero .loader { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; transition: opacity .6s; }
+#hero .loader.done { opacity: 0; }
+
+/* ---- without WebGL the headline is plain text in the same place */
+#hero .hero-fallback { display: none; }
+#hero.no-webgl .hero-fallback { display: block; position: absolute; left: 50.5%; top: 46.8%; transform: translate(-50%, -50%); text-align: center; font-weight: 800; font-size: min(21vh, 11.8vw); line-height: 1.07; color: #e9e9e9; }
+#hero.no-webgl #scene { cursor: default; }
+
+/* ---- responsive */
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  #hero .arrows { left: auto; right: var(--pad-x); top: 15%; transform: translateY(-50%); gap: 14px; }
+  #hero .tagline { bottom: clamp(150px, 20vh, 220px); }
+  #hero .cta-row { left: var(--pad-x); right: -3vw; top: auto; bottom: 24px; transform: none; }
+  #hero .count { font-size: clamp(120px, 22vw, 200px); }
+  #hero.no-webgl .hero-fallback { left: 50%; top: 45%; font-size: min(21vh, 21vw); }
+}
+@media (max-width: 640px) {
+  #hero .nav-links { gap: 16px; }
+  #hero .nav-links a, #hero .logo { font-size: 13px; }
+  #hero .logo img { height: 28px; }
+  #hero .dots { gap: 20px; right: 16px; }
+  #hero .dot { width: 10px; height: 10px; }
+  #hero .cta-row { right: -8vw; }
+  #hero .count { font-size: 120px; }
+}
+@media (max-width: 420px) { #hero .nav-links li:nth-child(2) { display: none; } }
+/* The BorderIQ wordmark is far wider than the spec's two-word logo and the screen names are longer than its
+   links, so below the spec's mobile width (768px) only the chevron mark is shown. */
+@media (max-width: 767px) { #hero .logo img { width: 48px; height: 40px; object-fit: cover; object-position: left center; } }
+@media (max-width: 640px) { #hero .logo img { width: 34px; height: 28px; } }
