@@ -144,6 +144,8 @@ Task `outreach`: `simulated_queued` only when contact permission is `permitted`;
 
 `cd backend && mvn test` runs 35 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
 
+The PostgreSQL integration test verifies lead persistence and upserts across store instances. GitHub Actions runs it against a disposable PostgreSQL service for backend pull requests and pushes to `main`. To run it locally, set `BORDERIQ_TEST_DATABASE_URL`, `BORDERIQ_TEST_DB_USER`, and `BORDERIQ_TEST_DB_PASSWORD` for a dedicated disposable database ending in `_test`.
+
 ## Out of scope (on purpose)
 
 Customs or landed cost, import eligibility, real messaging, login, real VaultDrive integration. The USD figure is only a reference conversion: CAD price ÷ CAD per USD.
