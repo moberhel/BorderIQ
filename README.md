@@ -221,12 +221,37 @@ BorderIQ was developed by Team CAMDA, combining software
 engineering, artificial intelligence, business strategy,
 and product development.
 
-### Team Members
+<h2 align="center">Meet Team CAMDA</h2>
 
-| Name | Role |
-|---|---|
-| Ali Nadery | Full-Stack Developer |
-| Ashley [Last Name] | Full-Stack Developer |
-| Chad Priest | Business & Product Lead |
-| Divine Osas-Egbe | Full-Stack Developer |
-| Max Oberhellman | Lead Developer |
+<p align="center">
+  Built at <strong>BC Hacks 2026 — AFTERLIFE</strong>
+</p>
+
+<p align="center">
+  <strong>Ali Nadery</strong><br>
+  Full-Stack Developer
+</p>
+
+<p align="center">
+  <strong>Ashley [Last Name]</strong><br>
+  Full-Stack Developer
+</p>
+
+<p align="center">
+  <strong>Chad Priest</strong><br>
+  Business & Product Lead
+</p>
+
+<p align="center">
+  <strong>Divine Osas-Egbe</strong><br>
+  Full-Stack Developer
+</p>
+
+<p align="center">
+  <strong>Max Oberhellman</strong><br>
+  Lead Developer
+</p>
+
+<p align="center">
+  <em>Give dead deals a second life.</em>
+</p>
