@@ -142,7 +142,17 @@ Task `outreach`: `simulated_queued` only when contact permission is `permitted`;
 
 ## Tests
 
-`cd backend && mvn test` runs 18 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+`cd backend && mvn test` runs 35 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+
+## Synthetic metrics report
+
+Run the aggregate-only evaluation from PowerShell against a local dataset directory containing `legacy_crm.csv`, `legacy_crm_sample.csv`, `inventory.csv`, `test_scenarios.json`, and `README_BorderIQ.txt`. Replace both example paths with local paths:
+
+```powershell
+docker run --rm -v "C:\path\to\Dealer-Form-Filler\backend:/work" -v "C:\path\to\dataset:/data:ro" -w /work maven:3.9-eclipse-temurin-21 mvn -q test exec:java '-Dexec.classpathScope=test' '-Dexec.mainClass=com.borderiq.PerformanceReport' '-Dexec.args=/data'
+```
+
+The report uses the in-memory store and offline rule reader. It does not read `.env`, connect to PostgreSQL, or call Anthropic, and it prints aggregate results only. Accuracy and precision/recall are reported as unavailable when the dataset lacks exhaustive ground-truth labels; this synthetic benchmark must not be presented as production performance.
 
 ## Out of scope (on purpose)
 

@@ -12,6 +12,8 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <exec.mainClass>com.borderiq.App</exec.mainClass>
+        <exec.classpathScope>runtime</exec.classpathScope>
     </properties>
 
     <!-- Only three libraries: JSON, the Postgres driver, and JUnit for tests. -->
@@ -64,7 +66,8 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>com.borderiq.App</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
+                    <classpathScope>${exec.classpathScope}</classpathScope>
                 </configuration>
             </plugin>
         </plugins>
