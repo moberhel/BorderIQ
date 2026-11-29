@@ -142,7 +142,7 @@ Task `outreach`: `simulated_queued` only when contact permission is `permitted`;
 
 ## Tests
 
-`cd backend && mvn test` runs 18 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
+`cd backend && mvn test` runs 35 acceptance tests for malformed rows, the supplied sample and full datasets, consent mapping, duplicates, unknowns staying unknown, vehicle matching, reserved/sold inventory, availability recovery, price and FX changes, unresolved blockers, replay safety, consent and reset. They use the in-memory store and rule reader, so they need no database or API key.
 
 ## Out of scope (on purpose)
 
