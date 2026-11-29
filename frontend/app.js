@@ -160,8 +160,7 @@ async function loadOverview() {
     $("#coverage").innerHTML = `<section class="coverage"><div><h2>Note analysis coverage</h2><p>${d.analyzed_customers} of ${d.imported_customers} restored customers analyzed</p></div><progress aria-label="Note analysis coverage" value="${d.analyzed_customers}" max="${d.imported_customers || 1}"></progress><a href="#import">Open legacy import →</a></section>`;
     if (fresh) enterAll(box.children, { stagger: 45 });
 
-    const dismissed = opps.filter(x => x.opportunity.status === "dismissed").length;
-    const states = [["Review ready", d.review_ready, "ready"], ["Dormant", d.dormant, "watch"], ["Approved", d.approved, "approved"], ["Dismissed", dismissed, "dismissed"]];
+    const states = [["Review ready", d.review_ready, "ready"], ["Dormant", d.dormant, "watch"], ["Approved", d.approved, "approved"]];
     $("#recovery-breakdown").innerHTML = `<section class="card recovery-panel"><div><span class="eyebrow">Recovery outlook</span><h2>Recovery status</h2><p class="muted">${opps.length} opportunities returned by the matching service</p></div><div class="distribution" aria-label="Opportunity status breakdown">${states.map(([label,n,cls]) => `<div class="distribution-row"><span>${label}</span><meter class="${cls}" aria-label="${label}" min="0" max="${opps.length || 1}" value="${n}">${n}</meter><strong>${n}</strong></div>`).join("")}</div></section>`;
     revealChart($("#recovery-breakdown"));
     $("#activity").innerHTML = d.recent_activity.length
@@ -436,6 +435,7 @@ async function renderDetail() {
   const html = `
     <span class="eyebrow">Opportunity case file · ${esc(o.id)}</span>${vehicleImg(v, "hero")}
     <div class="detail-head"><div><h2>${esc(l.name || l.email)}</h2><div class="muted small">${esc(l.id)} · inquiry ${unknown(l.inquiry_date)} · consent ${esc(l.contact_permission)}</div></div>${statusPill(o.status)}</div>
+    ${o.manually_promoted ? `<div class="approval-note"><strong>Marked review ready by a rep</strong><p>The matching rules did not clear this one, so the items under Still to check still apply.</p></div>` : ""}
     <section class="case-facts"><h3>Why the deal stalled</h3><p>${unknown(blockerLabel[o.previous_blocker] || o.previous_blocker)}</p><h3>Buyer budget</h3><p>${money(l.budget_amount, l.budget_currency || "?")}</p><h3>Current asking price</h3><p>${money(v.price_cad)}</p></section><h3>What changed</h3><p>${esc(o.change)}</p>${economics(l, v, o)}
     <h3>Why it matches</h3><p>${esc(o.match_reason)}</p>
     <h3>Evidence from the original note</h3>
@@ -446,7 +446,8 @@ async function renderDetail() {
     ${o.status === "review_ready" ? `<h3>Draft follow-up <span class="muted small">(simulated, never sent)</span></h3><pre class="draft">${esc(o.draft_message)}</pre>` : ""}
     <div class="approval-note"><strong>Review before approval</strong><p>Approval records a simulated sales task. No message is sent. ${l.contact_permission === "permitted" ? "Contact is permitted; simulated outreach can be queued." : "Contact permission is not confirmed; outreach will not be queued."}</p></div><div class="actions">
       ${t && t.status === "open" && o.status === "review_ready" ? `<button class="btn primary" id="approve-btn">Approve simulated task</button>` : ""}
-      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost" id="dismiss-btn">Dismiss</button>` : ""}
+      ${o.status === "dormant" ? `<button class="btn" id="promote-btn">Mark as review ready</button>` : ""}
+      ${["review_ready", "dormant"].includes(o.status) ? `<button class="btn ghost" id="dismiss-btn">Dismiss and remove</button>` : ""}
     </div>`;
   if (changed) await swapContent(el, html); else el.innerHTML = html;   // blur swap between opportunities
   if (shownDetail !== key) return;
@@ -456,9 +457,19 @@ async function renderDetail() {
     toast(r.task.outreach === "simulated_queued" ? "Approved. Follow-up queued (simulation only, nothing sent)." : "Approved. No outreach queued: consent not confirmed.", "ok");
     await loadOpportunities();
   }));
+  $("#promote-btn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
+    if (!confirm("Mark this opportunity review ready? The matching rules did not clear it. Items under Still to check still apply, and a sales task is created.")) return;
+    await api.promote(o.id);
+    toast("Marked review ready. The remaining blockers are still listed", "ok");
+    await loadOpportunities();
+  }));
   $("#dismiss-btn")?.addEventListener("click", (ev) => busy(ev.target, async () => {
-    if (!confirm("Dismiss this opportunity from review?")) return;
-    await api.dismiss(o.id); toast("Dismissed"); await loadOpportunities();
+    if (!confirm("Dismiss and permanently remove this opportunity? Its sales task is deleted too, and it will not come back for this buyer and vehicle.")) return;
+    await api.dismiss(o.id);
+    selectedOpp = null; shownDetail = undefined;   // the case is gone: clear the panel
+    toast("Dismissed and removed", "ok");
+    await loadOpportunities();
+    $("#opp-table .text-action")?.focus({ preventScroll: true });
   }));
 }
 

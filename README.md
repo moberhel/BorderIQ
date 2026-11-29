@@ -110,7 +110,8 @@ The **AI only reads and quotes**. Plain Java decides everything else: each extra
 | `GET /api/opportunities` | none | `[{opportunity, lead, vehicle, task}]` |
 | `POST /api/events` | see below | `duplicate`, `event`, `changed[]`, `message` |
 | `POST /api/tasks/approve` | `{"task_id": "..."}` | `task`, `opportunity` |
-| `POST /api/opportunities/dismiss` | `{"opportunity_id": "..."}` | opportunity |
+| `POST /api/opportunities/dismiss` | `{"opportunity_id": "..."}` | `{"removed": true, "opportunity_id": "..."}`. Deletes the opportunity and its task. `409` for an approved opportunity |
+| `POST /api/opportunities/promote` | `{"opportunity_id": "..."}` | `opportunity`, `task`. A rep's override: dormant → review ready. `409` unless the opportunity is dormant and its vehicle is still available |
 | `GET /api/dashboard` | none | counts, `potential_pipeline_cad`, FX, `recent_activity` |
 | `GET /api/leads` · `/api/inventory` · `/api/events` · `/api/catalog` | none | lists |
 | `POST /api/reset` | `{}` | back to baseline |
@@ -125,7 +126,11 @@ Event examples:
 
 `GET /api/fixtures/legacy-crm-sample.csv` returns the starter file; `GET /api/fixtures/legacy-crm.csv` returns the full CRM dataset. Inventory records include year and status (`available`, `reserved`, or `sold`).
 
-Opportunity status: `dormant` (matched, but a blocker remains) → `review_ready` (old blocker resolved) → `approved` / `dismissed`.
+Opportunity status: `dormant` (matched, but a blocker remains) → `review_ready` (old blocker resolved, or a rep marked it ready by hand) → `approved`.
+
+**Dismissing deletes.** A dismissed opportunity and its task are removed from the database, so the list never fills up with dead cases. Only a key (lead + vehicle + blocker) is kept in `dismissed_matches`, so the next event does not recreate the same case. That table is never listed or shown, and a demo reset clears it. Databases that still hold rows dismissed under the old behavior are cleaned up automatically at startup.
+
+**Marking by hand.** A dormant opportunity can be marked review ready (`manually_promoted: true`). It gets its sales task, the blockers the rules found stay listed, and it stays review ready through later events until its vehicle stops matching. Approval still follows the contact-permission rule.
 Task `outreach`: `simulated_queued` only when contact permission is `permitted`; otherwise `not_queued_no_consent`.
 
 ---

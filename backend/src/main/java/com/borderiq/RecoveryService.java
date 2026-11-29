@@ -196,7 +196,10 @@ public class RecoveryService {
     /**
      * Run the rules for one lead + vehicle and upsert the opportunity (and task).
      * Never creates a second opportunity or task for the same lead/vehicle/blocker.
-     * Approved or dismissed opportunities are left alone: a human already decided.
+     * Approved opportunities are left alone: a human already decided. So are matches a rep dismissed:
+     * their opportunity was deleted, and the remembered key stops the next event from recreating it.
+     * A dormant opportunity a rep marked review ready by hand stays review ready (its blockers are
+     * still refreshed and listed) until the vehicle stops matching or the rules agree on their own.
      */
     private Opportunity evaluateAndSave(Lead lead, Vehicle v, String triggerEventId) {
         boolean newlyInStock = store.listEvents().stream()
@@ -207,7 +210,7 @@ public class RecoveryService {
         if (r == null) {
             // No longer a match (e.g. sold). Keep history, but it cannot stay review_ready.
             if (o != null && "review_ready".equals(o.status)) {
-                o.status = "dormant"; o.updatedAt = now();
+                o.status = "dormant"; o.manuallyPromoted = false; o.updatedAt = now();
                 o.remainingBlockers.add(0, "Vehicle is no longer a match (unavailable or changed).");
                 store.saveOpportunity(o);
                 return o;
@@ -215,6 +218,7 @@ public class RecoveryService {
             return null;
         }
         if (o != null && ("approved".equals(o.status) || "dismissed".equals(o.status))) return o;
+        if (o == null && store.isMatchSuppressed(lead.id, v.id, lead.blockerType)) return null;
 
         boolean isNew = o == null;
         if (isNew) {
@@ -224,7 +228,10 @@ public class RecoveryService {
             o.createdAt = now();
         }
         String oldStatus = o.status;
-        o.status = r.status();
+        String computed = r.status();
+        if (o.manuallyPromoted && !"review_ready".equals(computed)) computed = "review_ready"; // the rep's decision stands
+        else if ("review_ready".equals(computed)) o.manuallyPromoted = false;                  // the rules now agree
+        o.status = computed;
         o.matchReason = r.matchReason;
         o.change = r.change;
         o.remainingBlockers = r.remaining;
@@ -236,19 +243,25 @@ public class RecoveryService {
         o.updatedAt = now();
         store.saveOpportunity(o);
 
-        if ("review_ready".equals(o.status) && store.findTaskForOpportunity(o.id) == null) {
-            Task t = new Task();
-            t.id = "task-" + UUID.randomUUID().toString().substring(0, 8);
-            t.opportunityId = o.id;
-            t.status = "open";
-            t.createdAt = now();
-            t.action = "permitted".equals(lead.contactPermission)
-                ? "Review evidence and approve the follow-up to " + label(lead) + " about the " + v.make + " " + v.model + "."
-                : "Review evidence and confirm contact permission with " + label(lead) + " before any outreach.";
-            store.saveTask(t);
+        if ("review_ready".equals(o.status) && ensureTask(o, lead, v)) {
             store.log("Recovered opportunity: " + label(lead) + " + " + v.make + " " + v.model + ". Task created.");
         }
         return o;
+    }
+
+    /** Creates the sales task for a review-ready opportunity unless it already has one. True when it created one. */
+    private boolean ensureTask(Opportunity o, Lead lead, Vehicle v) {
+        if (store.findTaskForOpportunity(o.id) != null) return false;
+        Task t = new Task();
+        t.id = "task-" + UUID.randomUUID().toString().substring(0, 8);
+        t.opportunityId = o.id;
+        t.status = "open";
+        t.createdAt = now();
+        t.action = "permitted".equals(lead.contactPermission)
+            ? "Review evidence and approve the follow-up to " + label(lead) + " about the " + v.make + " " + v.model + "."
+            : "Review evidence and confirm contact permission with " + label(lead) + " before any outreach.";
+        store.saveTask(t);
+        return true;
     }
 
     // ------------------------------------------------------------------ 06 act + measure
@@ -274,15 +287,45 @@ public class RecoveryService {
         return Map.of("task", t, "opportunity", o);
     }
 
-    public synchronized Opportunity dismiss(String oppId) {
+    /**
+     * Dismissing removes the opportunity and its task for good, so the list never fills up with dead
+     * cases. Only a key (lead + vehicle + blocker) is remembered, so the same case is not recreated
+     * by the next event. Approved opportunities are a record of a human decision and cannot be dismissed.
+     */
+    public synchronized Map<String, Object> dismiss(String oppId) {
         Opportunity o = store.getOpportunity(oppId);
         if (o == null) throw new ApiException(404, "No opportunity with id " + oppId + ".");
-        o.status = "dismissed"; o.updatedAt = now();
+        if ("approved".equals(o.status)) throw new ApiException(409, "Approved opportunities cannot be dismissed.");
+        Lead lead = store.getLead(o.leadId);
+        Vehicle v = store.getVehicle(o.vehicleId);
+        store.suppressMatch(o.leadId, o.vehicleId, o.previousBlocker);
+        store.deleteOpportunity(oppId);
+        store.log("Dismissed and removed: " + (lead == null ? o.leadId : label(lead)) + " + "
+            + (v == null ? o.vehicleId : v.make + " " + v.model) + ".");
+        return Map.of("removed", true, "opportunity_id", oppId);
+    }
+
+    /**
+     * A rep's override: a dormant opportunity becomes review ready even though the rules did not clear it.
+     * It gets its sales task like any review-ready opportunity, and the blockers the rules found stay listed.
+     */
+    public synchronized Map<String, Object> promote(String oppId) {
+        Opportunity o = store.getOpportunity(oppId);
+        if (o == null) throw new ApiException(404, "No opportunity with id " + oppId + ".");
+        if (!"dormant".equals(o.status)) {
+            throw new ApiException(409, "Only dormant opportunities can be marked review ready (this one is " + o.status.replace('_', ' ') + ").");
+        }
+        Vehicle v = store.getVehicle(o.vehicleId);
+        if (v == null || !v.available) throw new ApiException(409, "That vehicle is no longer available.");
+        Lead lead = store.getLead(o.leadId);
+        o.status = "review_ready"; o.manuallyPromoted = true; o.updatedAt = now();
         store.saveOpportunity(o);
-        Task t = store.findTaskForOpportunity(oppId);
-        if (t != null && "open".equals(t.status)) { t.status = "dismissed"; store.saveTask(t); }
-        store.log("Opportunity " + oppId + " dismissed by rep.");
-        return o;
+        ensureTask(o, lead, v);
+        store.log("Rep marked " + label(lead) + " + " + v.make + " " + v.model + " review ready by hand. The remaining blockers still apply.");
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("opportunity", o);
+        out.put("task", store.findTaskForOpportunity(o.id));
+        return out;
     }
 
     /** Opportunities joined with lead, vehicle and task, ready for the UI. */

@@ -33,6 +33,14 @@ public interface Store {
     /** The one opportunity for this lead + vehicle + blocker combination, or null. */
     Opportunity findOpportunity(String leadId, String vehicleId, String previousBlocker);
     List<Opportunity> listOpportunities();
+    /** Permanently removes the opportunity and its task. */
+    void deleteOpportunity(String id);
+    /**
+     * Remembers that a rep dismissed this lead + vehicle + blocker match, so later events and
+     * re-analysis do not bring it back. It is only a key: it is never listed or shown anywhere.
+     */
+    void suppressMatch(String leadId, String vehicleId, String previousBlocker);
+    boolean isMatchSuppressed(String leadId, String vehicleId, String previousBlocker);
 
     void saveTask(Task t);
     Task getTask(String id);

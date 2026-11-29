@@ -88,6 +88,7 @@ public final class Models {
         public String triggerEventId;     // null when found by the import-time scan
         public String createdAt;
         public String updatedAt;
+        public boolean manuallyPromoted;  // a rep marked a dormant opportunity review ready by hand
     }
 
     /** A to-do for a sales rep. */

@@ -1166,3 +1166,7 @@ kbd {
 .comparison-link {display:inline-flex;align-items:center;min-block-size:44px;margin-block-start:.5rem;color:var(--accent);font-weight:500;text-underline-offset:3px}
 .comparison-link:hover {color:var(--accent-hover)}
 @media(max-width:700px) {#analyze-btn {flex:1 1 100%}}
+
+/* API token prompt */
+#api-auth-error:not(:empty) {color:var(--danger)}
+#api-auth-error:empty {margin:0}
