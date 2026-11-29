@@ -1,4 +1,18 @@
-# BorderIQ | Intelligence Reengineered.
+<h1 align="center">
+  <img src="./assets/branding/primary.png" alt="BorderIQ" width="600">
+</h1>
+
+<h3 align="center">Give dead deals a second life.</h3>
+
+<p align="center">
+  AI-powered automotive revenue recovery.
+</p>
+
+<p align="center">
+  <strong>Team CAMDA | BC Hacks 2026 | AFTERLIFE</strong>
+</p>
+
+---
 
 **Give dead deals a second life.** BorderIQ restores old dealership CRM records, interprets why each customer never bought, and flags when a change (a car arrives, a price drops, FX moves) makes the deal worth revisiting.
 
@@ -212,6 +226,22 @@ The PostgreSQL integration test verifies lead persistence and upserts across sto
 ## Out of scope (on purpose)
 
 Customs or landed cost, import eligibility, real messaging, login, real VaultDrive integration. The USD figure is only a reference conversion: CAD price ÷ CAD per USD.
+
+---
+
+## Licence & Intellectual Property
+
+Copyright © 2026 BorderIQ Contributors (Team CAMDA).
+All rights reserved.
+
+BorderIQ is publicly accessible for technical inspection,
+demonstration and hackathon evaluation.
+
+Commercial use, reproduction, distribution and integration
+are subject to the terms outlined in the [LICENSE](./LICENSE) file.
+
+For commercial licensing, strategic partnerships,
+integration or acquisition inquiries, please contact Team CAMDA.
 
 ## Team CAMDA
 
